@@ -1,0 +1,11 @@
+pandas
+scikit-learn
+sentence-transformers
+transformers
+torch
+spacy
+numpy
+matplotlib
+seaborn
+huggingface_hub
+safetensors

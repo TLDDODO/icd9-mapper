@@ -8,8 +8,12 @@ Generates sentence embeddings using two models for comparison:
 Both produce normalized vectors ready for cosine similarity.
 """
 
+from pathlib import Path
+
 import numpy as np
 import torch
+from huggingface_hub import snapshot_download
+from safetensors.torch import save_file
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer, AutoModel
 
@@ -54,12 +58,38 @@ class ClinicalBERTEmbedder:
 
     def __init__(self):
         print("[ClinicalBERT] Loading model (first run will download ~400MB)...")
-        self.tokenizer = AutoTokenizer.from_pretrained(self.MODEL_NAME)
-        self.model = AutoModel.from_pretrained(self.MODEL_NAME)
+        model_dir = self._ensure_safetensors_checkpoint()
+        self.tokenizer = AutoTokenizer.from_pretrained(model_dir)
+        self.model = AutoModel.from_pretrained(model_dir, use_safetensors=True)
         self.model.eval()
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model.to(self.device)
         print(f"[ClinicalBERT] Ready on {self.device}.")
+
+    def _ensure_safetensors_checkpoint(self) -> str:
+        """
+        Download Bio_ClinicalBERT and convert the legacy pytorch_model.bin
+        checkpoint to safetensors when needed. Current PyTorch defaults
+        torch.load(..., weights_only=True), which cannot read that bin file.
+        """
+        model_dir = Path(snapshot_download(self.MODEL_NAME))
+        safetensors_path = model_dir / "model.safetensors"
+        bin_path = model_dir / "pytorch_model.bin"
+
+        if not safetensors_path.exists():
+            if not bin_path.exists():
+                raise FileNotFoundError(
+                    f"Neither model.safetensors nor pytorch_model.bin found in {model_dir}"
+                )
+            print("[ClinicalBERT] Converting legacy pytorch_model.bin to safetensors...")
+            state_dict = torch.load(bin_path, map_location="cpu", weights_only=False)
+            tensors = {
+                key: value.detach().contiguous().cpu().clone()
+                for key, value in state_dict.items()
+            }
+            save_file(tensors, str(safetensors_path))
+
+        return str(model_dir)
 
     def _mean_pool(self, token_embeddings: torch.Tensor,
                    attention_mask: torch.Tensor) -> torch.Tensor:
