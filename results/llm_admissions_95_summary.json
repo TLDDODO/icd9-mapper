@@ -1,0 +1,40 @@
+{
+  "started_at": "2026-12-28T23:36:59+08:00",
+  "finished_at": "2026-12-28T23:39:36+08:00",
+  "model_requested": "deepseek-chat",
+  "models_reported": [
+    "deepseek-flash"
+  ],
+  "base_url": "https://api.deepseek.com/v1",
+  "temperature": 0.0,
+  "candidate_pool_size": 20,
+  "items_processed": 95,
+  "routing_counts": {
+    "high_confidence": 45,
+    "needs_review": 50
+  },
+  "verification_counts": {
+    "passed": 90,
+    "failed": 5
+  },
+  "no_suitable_code_count": 4,
+  "tokens": {
+    "prompt_tokens": 80143,
+    "completion_tokens": 7246,
+    "total_tokens": 87389,
+    "prompt_cache_hit_tokens": 22400,
+    "prompt_cache_miss_tokens": 57743
+  },
+  "pricing_usd_per_1m": {
+    "cache_hit_input": 0.028,
+    "cache_miss_input": 0.28,
+    "output": 0.42
+  },
+  "estimated_cost_usd": 0.019839,
+  "latency_ms": {
+    "mean": 1598.88,
+    "median": 1552.75,
+    "total": 151893.43
+  },
+  "actual_deducted_cny": 0.06
+}

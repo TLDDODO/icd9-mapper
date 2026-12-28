@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入院诊断编码盲审复核</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2430; --muted:#5c6675; --line:#dde2ea; --accent:#1f5eff; --accent-soft:#eef3ff; --warn:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:860px; margin:0 auto; padding:20px 16px 40px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+  h1 { margin:0; font-size:19px; }
+  .progress { font-size:13px; color:var(--muted); }
+  .bar { height:6px; background:#e5e9f0; border-radius:999px; overflow:hidden; margin-bottom:16px; }
+  .bar > div { height:100%; background:var(--accent); width:0; transition:width .15s; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:0 1px 3px rgba(16,24,40,.04); }
+  .meta { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .diag { font-size:21px; font-weight:650; padding:12px 14px; background:#f8fafc; border:1px solid var(--line); border-radius:8px; margin-bottom:16px; word-break:break-word; }
+  .options { display:flex; flex-direction:column; gap:10px; }
+  .opt { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1.5px solid var(--line); border-radius:10px; cursor:pointer; background:#fff; transition:border-color .12s, background .12s; }
+  .opt:hover { border-color:#b8c4d6; }
+  .opt.checked { border-color:var(--accent); background:var(--accent-soft); }
+  .opt.none.checked { border-color:var(--warn); background:#fef3f2; }
+  .opt input { margin-top:3px; width:17px; height:17px; accent-color:var(--accent); flex:0 0 auto; }
+  .opt.none input { accent-color:var(--warn); }
+  .key { display:inline-block; min-width:22px; text-align:center; font-size:12px; font-weight:600; color:var(--muted); background:#f0f2f6; border:1px solid var(--line); border-radius:5px; padding:1px 5px; margin-right:6px; }
+  .code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-weight:650; margin-right:8px; }
+  .title { color:var(--ink); }
+  .hint { margin-top:14px; font-size:12.5px; color:var(--muted); }
+  .nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; }
+  .btn-group { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { font:inherit; font-size:13.5px; padding:8px 13px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button:hover:not(:disabled) { background:#f3f5f9; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover:not(:disabled) { background:#184fd6; }
+  select { font:inherit; font-size:13.5px; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; }
+  .status { margin-top:10px; min-height:20px; font-size:13px; color:var(--muted); }
+  .status.err { color:var(--warn); }
+  .footer-note { margin-top:16px; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>入院诊断编码盲审复核</h1>
+    <div class="progress" id="progress"></div>
+  </header>
+  <div class="bar"><div id="barFill"></div></div>
+  <div class="card">
+    <div class="meta">
+      <span id="itemMeta"></span>
+      <span id="savedBadge"></span>
+    </div>
+    <div class="diag" id="diagText"></div>
+    <div class="options" id="options"></div>
+    <div class="hint">
+      快捷键：数字键 1–5 勾选/取消候选，0 或 N 勾选“都不对”，Enter / → 下一条，← 上一条。进度自动保存在浏览器本地。
+    </div>
+  </div>
+  <div class="nav">
+    <div class="btn-group">
+      <button id="prevBtn">← 上一条</button>
+      <button id="nextBtn" class="primary">下一条 →</button>
+      <button id="nextUnreviewedBtn">跳到下一条未审</button>
+      <select id="jumpSelect" aria-label="跳转条目"></select>
+    </div>
+    <div class="btn-group">
+      <button id="exportBtn">导出 CSV</button>
+      <button id="importBtn">导入 CSV</button>
+      <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+    </div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="footer-note">
+    说明：条目顺序与候选顺序均已随机打乱，仅展示原始入院诊断文本及候选编码与名称；可多选，若均不合适请勾选“都不对”。
+  </div>
+</div>
+<script>
+const REVIEW_DATA = {"items": [{"blind_id": "case_001", "raw_diagnosis": "MI CHF", "candidates": [{"code": "4280", "title": "Congestive heart failure, unspecified"}, {"code": "41090", "title": "Acute myocardial infarction of unspecified site, episode of care unspecified"}]}, {"blind_id": "case_002", "raw_diagnosis": "CRITICAL AORTIC STENOSIS/HYPOTENSION", "candidates": [{"code": "4589", "title": "Hypotension, unspecified"}, {"code": "4241", "title": "Aortic valve disorders"}]}, {"blind_id": "case_003", "raw_diagnosis": "SUBDURAL HEMATOMA/S/P FALL", "candidates": [{"code": "E8889", "title": "Unspecified fall"}, {"code": "4321", "title": "Subdural hemorrhage"}]}, {"blind_id": "case_004", "raw_diagnosis": "CHOLANGITIS", "candidates": [{"code": "5761", "title": "Cholangitis"}]}, {"blind_id": "case_005", "raw_diagnosis": "SYNCOPE;TELEMETRY;INTRACRANIAL HEMORRHAGE", "candidates": [{"code": "4329", "title": "Unspecified intracranial hemorrhage"}, {"code": "7802", "title": "Syncope and collapse"}]}, {"blind_id": "case_006", "raw_diagnosis": "FAILURE TO THRIVE", "candidates": [{"code": "78341", "title": "Failure to thrive"}]}, {"blind_id": "case_007", "raw_diagnosis": "FEVER;URINARY TRACT INFECTION", "candidates": [{"code": "5990", "title": "Urinary tract infection, site not specified"}, {"code": "78060", "title": "Fever, unspecified"}]}, {"blind_id": "case_008", "raw_diagnosis": "HYPOTENSION;TELEMETRY", "candidates": [{"code": "4589", "title": "Hypotension, unspecified"}]}, {"blind_id": "case_009", "raw_diagnosis": "HYPOTENSION;UNRESPONSIVE", "candidates": [{"code": "4589", "title": "Hypotension, unspecified"}]}, {"blind_id": "case_010", "raw_diagnosis": "CHEST PAIN", "candidates": [{"code": "78650", "title": "Chest pain, unspecified"}]}, {"blind_id": "case_011", "raw_diagnosis": "BRADYCARDIA", "candidates": [{"code": "NO_SUITABLE_CODE", "title": "无合适编码 (no suitable code)"}]}, {"blind_id": "case_012", "raw_diagnosis": "ALCOHOLIC HEPATITIS", "candidates": [{"code": "5711", "title": "Acute alcoholic hepatitis"}]}, {"blind_id": "case_013", "raw_diagnosis": "S/P FALL", "candidates": [{"code": "E8889", "title": "Unspecified fall"}]}, {"blind_id": "case_014", "raw_diagnosis": "HYPONATREMIA;URINARY TRACT INFECTION", "candidates": [{"code": "2761", "title": "Hyposmolality and/or hyponatremia"}, {"code": "5990", "title": "Urinary tract infection, site not specified"}]}, {"blind_id": "case_015", "raw_diagnosis": "OVERDOSE", "candidates": [{"code": "9779", "title": "Poisoning by unspecified drug or medicinal substance"}]}, {"blind_id": "case_016", "raw_diagnosis": "RIGHT HUMEROUS FRACTURE", "candidates": [{"code": "81220", "title": "Closed fracture of unspecified part of humerus"}]}, {"blind_id": "case_017", "raw_diagnosis": "HYPOTENSION, RENAL FAILURE", "candidates": [{"code": "4589", "title": "Hypotension, unspecified"}, {"code": "586", "title": "Renal failure, unspecified"}]}, {"blind_id": "case_018", "raw_diagnosis": "PNEUMONIA/HYPOGLCEMIA/SYNCOPE", "candidates": [{"code": "2512", "title": "Hypoglycemia, unspecified"}, {"code": "486", "title": "Pneumonia, organism unspecified"}, {"code": "7802", "title": "Syncope and collapse"}]}, {"blind_id": "case_019", "raw_diagnosis": "ACUTE RESPIRATORY DISTRESS SYNDROME;ACUTE RENAL FAILURE", "candidates": [{"code": "5849", "title": "Acute kidney failure, unspecified"}, {"code": "51881", "title": "Acute respiratory failure"}]}, {"blind_id": "case_020", "raw_diagnosis": "ACUTE PULMONARY EMBOLISM", "candidates": [{"code": "41519", "title": "Other pulmonary embolism and infarction"}]}, {"blind_id": "case_021", "raw_diagnosis": "SEPSIS; UTI", "candidates": [{"code": "99591", "title": "Sepsis"}, {"code": "5990", "title": "Urinary tract infection, site not specified"}]}, {"blind_id": "case_022", "raw_diagnosis": "TACHYPNEA;TELEMETRY", "candidates": [{"code": "78606", "title": "Tachypnea"}]}, {"blind_id": "case_023", "raw_diagnosis": "LIVER FAILURE", "candidates": [{"code": "5739", "title": "Unspecified disorder of liver"}]}, {"blind_id": "case_024", "raw_diagnosis": "HYPOTENSION", "candidates": [{"code": "4589", "title": "Hypotension, unspecified"}]}, {"blind_id": "case_025", "raw_diagnosis": "ASTHMA;CHRONIC OBST PULM DISEASE", "candidates": [{"code": "49120", "title": "Obstructive chronic bronchitis without exacerbation"}, {"code": "49390", "title": "Asthma, unspecified type, unspecified"}]}, {"blind_id": "case_026", "raw_diagnosis": "RENAL FAILIURE-SYNCOPE-HYPERKALEMIA", "candidates": [{"code": "2763", "title": "Alkalosis"}, {"code": "7802", "title": "Syncope and collapse"}, {"code": "586", "title": "Renal failure, unspecified"}]}, {"blind_id": "case_027", "raw_diagnosis": "SEIZURE", "candidates": [{"code": "34590", "title": "Epilepsy, unspecified, without mention of intractable epilepsy"}]}, {"blind_id": "case_028", "raw_diagnosis": "STROKE/TIA", "candidates": [{"code": "4359", "title": "Unspecified transient cerebral ischemia"}]}, {"blind_id": "case_029", "raw_diagnosis": "VARICEAL BLEED", "candidates": [{"code": "4560", "title": "Esophageal varices with bleeding"}]}, {"blind_id": "case_030", "raw_diagnosis": "METASTATIC MELANOMA;BRAIN METASTASIS", "candidates": [{"code": "1729", "title": "Melanoma of skin, site unspecified"}, {"code": "1983", "title": "Secondary malignant neoplasm of brain and spinal cord"}]}, {"blind_id": "case_031", "raw_diagnosis": "CELLULITIS", "candidates": [{"code": "6829", "title": "Cellulitis and abscess of unspecified sites"}]}, {"blind_id": "case_032", "raw_diagnosis": "HEPATITIS B", "candidates": [{"code": "07030", "title": "Viral hepatitis B without mention of hepatic coma, acute or unspecified, without mention of hepatitis delta"}]}, {"blind_id": "case_033", "raw_diagnosis": "SYNCOPE;TELEMETRY", "candidates": [{"code": "7802", "title": "Syncope and collapse"}]}, {"blind_id": "case_034", "raw_diagnosis": "PLEURAL EFFUSION", "candidates": [{"code": "5119", "title": "Unspecified pleural effusion"}]}, {"blind_id": "case_035", "raw_diagnosis": "ABDOMINAL PAIN", "candidates": [{"code": "78900", "title": "Abdominal pain, unspecified site"}]}, {"blind_id": "case_036", "raw_diagnosis": "VF ARREST ", "candidates": [{"code": "4275", "title": "Cardiac arrest"}, {"code": "42741", "title": "Ventricular fibrillation"}]}, {"blind_id": "case_037", "raw_diagnosis": "VOLVULUS", "candidates": [{"code": "5602", "title": "Volvulus"}]}, {"blind_id": "case_038", "raw_diagnosis": "SEIZURE;STATUS EPILEPTICUS", "candidates": [{"code": "34590", "title": "Epilepsy, unspecified, without mention of intractable epilepsy"}, {"code": "34590", "title": "Epilepsy, unspecified, without mention of intractable epilepsy"}]}, {"blind_id": "case_039", "raw_diagnosis": "RECURRENT LEFT CAROTID STENOSIS,PRE HYDRATION", "candidates": [{"code": "43310", "title": "Occlusion and stenosis of carotid artery without mention of cerebral infarction"}]}, {"blind_id": "case_040", "raw_diagnosis": "S/P MOTOR VEHICLE ACCIDENT", "candidates": [{"code": "E8190", "title": "Motor vehicle traffic accident of unspecified nature injuring driver of motor vehicle other than motorcycle"}]}, {"blind_id": "case_041", "raw_diagnosis": "ESOPHAGEAL CANCER/SDA", "candidates": [{"code": "1509", "title": "Malignant neoplasm of esophagus, unspecified site"}]}, {"blind_id": "case_042", "raw_diagnosis": "RENAL CANCER/SDA", "candidates": [{"code": "1890", "title": "Malignant neoplasm of kidney, except pelvis"}]}, {"blind_id": "case_043", "raw_diagnosis": "BASAL GANGLIN BLEED", "candidates": [{"code": "431", "title": "Intracerebral hemorrhage"}]}, {"blind_id": "case_044", "raw_diagnosis": "UROSEPSIS", "candidates": [{"code": "NO_SUITABLE_CODE", "title": "无合适编码 (no suitable code)"}]}, {"blind_id": "case_045", "raw_diagnosis": "LEFT HIP OA/SDA", "candidates": [{"code": "NO_SUITABLE_CODE", "title": "无合适编码 (no suitable code)"}]}, {"blind_id": "case_046", "raw_diagnosis": "ALTERED MENTAL STATUS", "candidates": [{"code": "78097", "title": "Altered mental status"}]}, {"blind_id": "case_047", "raw_diagnosis": "AROMEGLEY;BURKITTS LYMPHOMA", "candidates": [{"code": "20020", "title": "Burkitt's tumor or lymphoma, unspecified site, extranodal and solid organ sites"}]}, {"blind_id": "case_048", "raw_diagnosis": "RESPIRATORY DISTRESS", "candidates": [{"code": "78600", "title": "Respiratory abnormality, unspecified"}]}, {"blind_id": "case_049", "raw_diagnosis": "PERICARDIAL EFFUSION", "candidates": [{"code": "4239", "title": "Unspecified disease of pericardium"}]}, {"blind_id": "case_050", "raw_diagnosis": "CHOLECYSTITIS", "candidates": [{"code": "57510", "title": "Cholecystitis, unspecified"}]}, {"blind_id": "case_051", "raw_diagnosis": "SEPSIS", "candidates": [{"code": "99591", "title": "Sepsis"}]}, {"blind_id": "case_052", "raw_diagnosis": "UPPER GI BLEED", "candidates": [{"code": "5789", "title": "Hemorrhage of gastrointestinal tract, unspecified"}]}, {"blind_id": "case_053", "raw_diagnosis": " MITRAL REGURGITATION;CORONARY ARTERY DISEASE\\CORONARY ARTERY BYPASS GRAFT WITH MVR  ? MITRAL VALVE REPLACEMENT /SDA", "candidates": [{"code": "V433", "title": "Heart valve replaced by other means"}, {"code": "41401", "title": "Coronary atherosclerosis of native coronary artery"}, {"code": "4240", "title": "Mitral valve disorders"}]}, {"blind_id": "case_054", "raw_diagnosis": "STEMI;", "candidates": [{"code": "41090", "title": "Acute myocardial infarction of unspecified site, episode of care unspecified"}]}, {"blind_id": "case_055", "raw_diagnosis": "CORONARY ARTERY DISEASE\\CORONARY ARTERY BYPASS GRAFT /SDA", "candidates": [{"code": "V4581", "title": "Aortocoronary bypass status"}, {"code": "41401", "title": "Coronary atherosclerosis of native coronary artery"}]}, {"blind_id": "case_056", "raw_diagnosis": "PULMONARY EDEMA\\CATH", "candidates": [{"code": "5184", "title": "Acute edema of lung, unspecified"}]}, {"blind_id": "case_057", "raw_diagnosis": "URINARY TRACT INFECTION;PYELONEPHRITIS", "candidates": [{"code": "5990", "title": "Urinary tract infection, site not specified"}, {"code": "59080", "title": "Pyelonephritis, unspecified"}]}, {"blind_id": "case_058", "raw_diagnosis": "HYPOGLYCEMIA", "candidates": [{"code": "2512", "title": "Hypoglycemia, unspecified"}]}, {"blind_id": "case_059", "raw_diagnosis": "SHORTNESS OF BREATH", "candidates": [{"code": "78605", "title": "Shortness of breath"}]}, {"blind_id": "case_060", "raw_diagnosis": "CONGESTIVE HEART FAILURE", "candidates": [{"code": "4280", "title": "Congestive heart failure, unspecified"}]}, {"blind_id": "case_061", "raw_diagnosis": "NON SMALL CELL CANCER;HYPOXIA", "candidates": [{"code": "79902", "title": "Hypoxemia"}, {"code": "1629", "title": "Malignant neoplasm of bronchus and lung, unspecified"}]}, {"blind_id": "case_062", "raw_diagnosis": "ACUTE CHOLECYSTITIS", "candidates": [{"code": "5750", "title": "Acute cholecystitis"}]}, {"blind_id": "case_063", "raw_diagnosis": "MEDIASTINAL ADENOPATHY", "candidates": [{"code": "5193", "title": "Other diseases of mediastinum, not elsewhere classified"}]}, {"blind_id": "case_064", "raw_diagnosis": "ELEVATED LIVER FUNCTIONS;S/P LIVER TRANSPLANT", "candidates": [{"code": "V427", "title": "Liver replaced by transplant"}, {"code": "7948", "title": "Nonspecific abnormal results of function study of liver"}]}, {"blind_id": "case_065", "raw_diagnosis": "TRACHEAL ESOPHAGEAL FISTULA", "candidates": [{"code": "53084", "title": "Tracheoesophageal fistula"}]}, {"blind_id": "case_066", "raw_diagnosis": "FEVER", "candidates": [{"code": "78060", "title": "Fever, unspecified"}]}, {"blind_id": "case_067", "raw_diagnosis": "SEPSIS;PNEUMONIA;TELEMETRY", "candidates": [{"code": "99591", "title": "Sepsis"}, {"code": "486", "title": "Pneumonia, organism unspecified"}]}, {"blind_id": "case_068", "raw_diagnosis": "ASTHMA/COPD FLARE", "candidates": [{"code": "49392", "title": "Asthma, unspecified type, with (acute) exacerbation"}, {"code": "49121", "title": "Obstructive chronic bronchitis with (acute) exacerbation"}]}, {"blind_id": "case_069", "raw_diagnosis": "STATUS POST MOTOR VEHICLE ACCIDENT WITH INJURIES", "candidates": [{"code": "E8190", "title": "Motor vehicle traffic accident of unspecified nature injuring driver of motor vehicle other than motorcycle"}]}, {"blind_id": "case_070", "raw_diagnosis": "CHRONIC MYELOGENOUS LEUKEMIA;TRANSFUSION REACTION", "candidates": [{"code": "20510", "title": "Chronic myeloid leukemia, without mention of having achieved remission"}, {"code": "99980", "title": "Transfusion reaction, unspecified"}]}, {"blind_id": "case_071", "raw_diagnosis": "METASTIC MELANOMA;ANEMIA", "candidates": [{"code": "2859", "title": "Anemia, unspecified"}, {"code": "1729", "title": "Melanoma of skin, site unspecified"}]}, {"blind_id": "case_072", "raw_diagnosis": "INFERIOR MYOCARDIAL INFARCTION\\CATH", "candidates": [{"code": "41040", "title": "Acute myocardial infarction of other inferior wall, episode of care unspecified"}]}, {"blind_id": "case_073", "raw_diagnosis": "CEREBROVASCULAR ACCIDENT", "candidates": [{"code": "436", "title": "Acute, but ill-defined, cerebrovascular disease"}]}, {"blind_id": "case_074", "raw_diagnosis": "HUMERAL FRACTURE", "candidates": [{"code": "81220", "title": "Closed fracture of unspecified part of humerus"}]}, {"blind_id": "case_075", "raw_diagnosis": "ESOPHAGEAL CA/SDA", "candidates": [{"code": "1509", "title": "Malignant neoplasm of esophagus, unspecified site"}]}, {"blind_id": "case_076", "raw_diagnosis": "FACIAL NUMBNESS", "candidates": [{"code": "7820", "title": "Disturbance of skin sensation"}]}, {"blind_id": "case_077", "raw_diagnosis": "LEFT HIP FRACTURE", "candidates": [{"code": "8208", "title": "Closed fracture of unspecified part of neck of femur"}]}, {"blind_id": "case_078", "raw_diagnosis": "TRACHEAL STENOSIS", "candidates": [{"code": "51919", "title": "Other diseases of trachea and bronchus"}]}, {"blind_id": "case_079", "raw_diagnosis": "HEPATIC ENCEP", "candidates": [{"code": "5722", "title": "Hepatic encephalopathy"}]}, {"blind_id": "case_080", "raw_diagnosis": "ACUTE SUBDURAL HEMATOMA", "candidates": [{"code": "4321", "title": "Subdural hemorrhage"}]}, {"blind_id": "case_081", "raw_diagnosis": "UNSTABLE ANGINA", "candidates": [{"code": "4139", "title": "Other and unspecified angina pectoris"}]}, {"blind_id": "case_082", "raw_diagnosis": "CHEST PAIN/ CATH", "candidates": [{"code": "78650", "title": "Chest pain, unspecified"}]}, {"blind_id": "case_083", "raw_diagnosis": "GASTROINTESTINAL BLEED", "candidates": [{"code": "5789", "title": "Hemorrhage of gastrointestinal tract, unspecified"}]}, {"blind_id": "case_084", "raw_diagnosis": "ACUTE CHOLANGITIS", "candidates": [{"code": "5761", "title": "Cholangitis"}]}, {"blind_id": "case_085", "raw_diagnosis": "LOWER GI BLEED", "candidates": [{"code": "5789", "title": "Hemorrhage of gastrointestinal tract, unspecified"}]}, {"blind_id": "case_086", "raw_diagnosis": "BRAIN METASTASES", "candidates": [{"code": "1983", "title": "Secondary malignant neoplasm of brain and spinal cord"}]}, {"blind_id": "case_087", "raw_diagnosis": "UTI/PYELONEPHRITIS", "candidates": [{"code": "5990", "title": "Urinary tract infection, site not specified"}, {"code": "59080", "title": "Pyelonephritis, unspecified"}]}, {"blind_id": "case_088", "raw_diagnosis": "ABSCESS", "candidates": [{"code": "NO_SUITABLE_CODE", "title": "无合适编码 (no suitable code)"}]}, {"blind_id": "case_089", "raw_diagnosis": "PNEUMONIA", "candidates": [{"code": "486", "title": "Pneumonia, organism unspecified"}]}, {"blind_id": "case_090", "raw_diagnosis": "HEADACHE", "candidates": [{"code": "7840", "title": "Headache"}]}, {"blind_id": "case_091", "raw_diagnosis": "LUNG CANCER;SHORTNESS OF BREATH", "candidates": [{"code": "1629", "title": "Malignant neoplasm of bronchus and lung, unspecified"}, {"code": "78605", "title": "Shortness of breath"}]}, {"blind_id": "case_092", "raw_diagnosis": "S/P MOTORCYCLE ACCIDENT", "candidates": [{"code": "E8192", "title": "Motor vehicle traffic accident of unspecified nature injuring motorcyclist"}]}, {"blind_id": "case_093", "raw_diagnosis": "SEPSIS;TELEMETRY", "candidates": [{"code": "99591", "title": "Sepsis"}]}, {"blind_id": "case_094", "raw_diagnosis": "PNEUMONIA;TELEMETRY", "candidates": [{"code": "486", "title": "Pneumonia, organism unspecified"}]}, {"blind_id": "case_095", "raw_diagnosis": "PULMONARY EDEMA, MI", "candidates": [{"code": "5184", "title": "Acute edema of lung, unspecified"}, {"code": "41090", "title": "Acute myocardial infarction of unspecified site, episode of care unspecified"}]}]};
+const STORAGE_KEY = "icd9_llm_blind_review_v1";
+(function () {
+  const items = REVIEW_DATA.items || [];
+  const byId = new Map(items.map(it => [it.blind_id, it]));
+  const $ = id => document.getElementById(id);
+  let rows = {};
+  let index = 0;
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) rows = JSON.parse(raw) || {};
+    } catch (_) { rows = {}; }
+  }
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+      status("已自动保存到本地浏览器");
+    } catch (e) {
+      status("本地保存失败：" + e.message, true);
+    }
+  }
+  function status(msg, err) {
+    const el = $("status");
+    el.textContent = msg || "";
+    el.className = "status" + (err ? " err" : "");
+  }
+  function isReviewed(id) {
+    const r = rows[id];
+    return !!(r && (r.none_correct || (r.selected_codes && r.selected_codes.length > 0)));
+  }
+  function currentRow(it) {
+    return rows[it.blind_id] || {
+      blind_id: it.blind_id,
+      raw_diagnosis: it.raw_diagnosis,
+      selected_codes: [],
+      none_correct: false,
+      display_order: it.candidates.map(c => c.code),
+      reviewed_at: ""
+    };
+  }
+  function setRow(it, next) {
+    next.reviewed_at = new Date().toISOString();
+    rows[it.blind_id] = next;
+    saveLocal();
+    render();
+  }
+  function toggle(optIdx) {
+    const it = items[index];
+    if (!it || optIdx < 0 || optIdx >= it.candidates.length) return;
+    const code = it.candidates[optIdx].code;
+    const row = currentRow(it);
+    const set = new Set(row.selected_codes || []);
+    if (set.has(code)) set.delete(code); else set.add(code);
+    row.selected_codes = Array.from(set);
+    if (row.selected_codes.length > 0) row.none_correct = false;
+    setRow(it, row);
+  }
+  function toggleNone() {
+    const it = items[index];
+    if (!it) return;
+    const row = currentRow(it);
+    row.none_correct = !row.none_correct;
+    if (row.none_correct) row.selected_codes = [];
+    setRow(it, row);
+  }
+  function go(newIdx) {
+    if (!items.length) return;
+    index = Math.max(0, Math.min(items.length - 1, newIdx));
+    render();
+  }
+  function next() { if (index + 1 < items.length) go(index + 1); }
+  function nextUnreviewed() {
+    for (let step = 1; step <= items.length; step++) {
+      const i = (index + step) % items.length;
+      if (!isReviewed(items[i].blind_id)) { go(i); return; }
+    }
+    status("全部条目均已完成复核！");
+  }
+  function renderSelect() {
+    const sel = $("jumpSelect");
+    sel.innerHTML = "";
+    items.forEach((it, i) => {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      const mark = isReviewed(it.blind_id) ? "✓ " : "○ ";
+      opt.textContent = mark + (i + 1) + "/" + items.length + " · " + it.blind_id;
+      if (i === index) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+  function render() {
+    const done = items.filter(it => isReviewed(it.blind_id)).length;
+    $("progress").textContent = "已完成 " + done + " / " + items.length;
+    $("barFill").style.width = (items.length ? (done / items.length) * 100 : 0) + "%";
+    renderSelect();
+
+    const it = items[index];
+    if (!it) return;
+    const row = currentRow(it);
+    $("itemMeta").textContent = "条目 " + (index + 1) + " / " + items.length + " · " + it.blind_id;
+    $("savedBadge").textContent = isReviewed(it.blind_id) ? "已复核" : "未复核";
+    $("diagText").textContent = it.raw_diagnosis;
+
+    const box = $("options");
+    box.innerHTML = "";
+    const selectedSet = new Set(row.selected_codes || []);
+    it.candidates.forEach((c, i) => {
+      const label = document.createElement("label");
+      label.className = "opt" + (selectedSet.has(c.code) ? " checked" : "");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selectedSet.has(c.code);
+      cb.addEventListener("change", () => toggle(i));
+      const body = document.createElement("div");
+      const k = document.createElement("span");
+      k.className = "key";
+      k.textContent = String(i + 1);
+      const codeEl = document.createElement("span");
+      codeEl.className = "code";
+      codeEl.textContent = c.code;
+      const titleEl = document.createElement("span");
+      titleEl.className = "title";
+      titleEl.textContent = c.title;
+      body.append(k, codeEl, titleEl);
+      label.append(cb, body);
+      box.appendChild(label);
+    });
+
+    const noneLabel = document.createElement("label");
+    noneLabel.className = "opt none" + (row.none_correct ? " checked" : "");
+    const noneCb = document.createElement("input");
+    noneCb.type = "checkbox";
+    noneCb.checked = !!row.none_correct;
+    noneCb.addEventListener("change", toggleNone);
+    const noneBody = document.createElement("div");
+    const nk = document.createElement("span");
+    nk.className = "key";
+    nk.textContent = "0";
+    const nt = document.createElement("span");
+    nt.className = "title";
+    nt.textContent = "都不对";
+    noneBody.append(nk, nt);
+    noneLabel.append(noneCb, noneBody);
+    box.appendChild(noneLabel);
+
+    $("prevBtn").disabled = index === 0;
+    $("nextBtn").disabled = index === items.length - 1;
+  }
+
+  function csvEscape(val) {
+    const s = String(val == null ? "" : val);
+    return /[",
+]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportCsv() {
+    const header = ["blind_id", "raw_diagnosis", "selected_codes", "none_correct", "display_order", "reviewed_at"];
+    const lines = [header.join(",")];
+    for (const it of items) {
+      const r = rows[it.blind_id];
+      if (!r) continue;
+      lines.push([
+        r.blind_id,
+        it.raw_diagnosis,
+        (r.selected_codes || []).join(";"),
+        r.none_correct ? "true" : "false",
+        (r.display_order || it.candidates.map(c => c.code)).join(";"),
+        r.reviewed_at || ""
+      ].map(csvEscape).join(","));
+    }
+    const blob = new Blob([lines.join("
+") + "
+"], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "llm_blind_review_annotations.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    status("已导出 CSV（" + (lines.length - 1) + " 条标注）");
+  }
+  function parseCsv(text) {
+    const out = [];
+    let row = [], cell = "", inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQ) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === ',') { row.push(cell); cell = ""; }
+        else if (ch === '
+' || ch === '') {
+          if (ch === '' && text[i + 1] === '
+') i++;
+          row.push(cell); out.push(row); row = []; cell = "";
+        } else cell += ch;
+      }
+    }
+    if (cell.length || row.length) { row.push(cell); out.push(row); }
+    return out;
+  }
+
+  $("prevBtn").addEventListener("click", () => go(index - 1));
+  $("nextBtn").addEventListener("click", next);
+  $("nextUnreviewedBtn").addEventListener("click", nextUnreviewed);
+  $("jumpSelect").addEventListener("change", e => go(Number(e.target.value)));
+  $("exportBtn").addEventListener("click", exportCsv);
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = parseCsv(await file.text());
+      if (parsed.length < 2) throw new Error("CSV 为空");
+      const header = parsed[0];
+      const idxId = header.indexOf("blind_id");
+      const idxSel = header.indexOf("selected_codes");
+      const idxNone = header.indexOf("none_correct");
+      const idxOrder = header.indexOf("display_order");
+      const idxAt = header.indexOf("reviewed_at");
+      if (idxId < 0 || idxSel < 0 || idxNone < 0) throw new Error("缺少必要列");
+      let count = 0;
+      for (let i = 1; i < parsed.length; i++) {
+        const cols = parsed[i];
+        const id = cols[idxId];
+        if (!id || !byId.has(id)) continue;
+        const it = byId.get(id);
+        rows[id] = {
+          blind_id: id,
+          raw_diagnosis: it.raw_diagnosis,
+          selected_codes: cols[idxSel] ? cols[idxSel].split(";").filter(Boolean) : [],
+          none_correct: String(cols[idxNone]).toLowerCase() === "true",
+          display_order: idxOrder >= 0 && cols[idxOrder] ? cols[idxOrder].split(";").filter(Boolean) : it.candidates.map(c => c.code),
+          reviewed_at: idxAt >= 0 ? (cols[idxAt] || "") : ""
+        };
+        count++;
+      }
+      saveLocal();
+      render();
+      status("已导入 " + count + " 条标注");
+    } catch (err) {
+      status("导入失败：" + err.message, true);
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (!items.length || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const tag = e.target.tagName;
+    if (tag === "SELECT" || tag === "TEXTAREA" || (tag === "INPUT" && e.target.type !== "checkbox")) return;
+    if (/^[1-5]$/.test(e.key)) { e.preventDefault(); toggle(Number(e.key) - 1); }
+    else if (e.key === "0" || e.key.toLowerCase() === "n") { e.preventDefault(); toggleNone(); }
+    else if (e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); next(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(index - 1); }
+  });
+
+  loadLocal();
+  render();
+})();
+</script>
+</body>
+</html>
