@@ -1,0 +1,38 @@
+{
+  "model": "ClinicalBERT",
+  "model_name": "emilyalsentzer/Bio_ClinicalBERT",
+  "n_samples": 129,
+  "n_indexed_codes": 14567,
+  "data_counts": {
+    "total_admissions": 129,
+    "missing_text": 0,
+    "missing_primary_label": 0,
+    "missing_both": 0,
+    "dropped_total": 0,
+    "evaluated": 129
+  },
+  "definitions": {
+    "merge": "Round-robin across sub-diagnoses, deduplicated by ICD-9 code. Personal/family history V-codes are demoted unless the admission text mentions history.",
+    "chapter_top3": "First three unique chapters among the top five predicted codes, in rank order.",
+    "prefix": "E codes: E plus three digits (first four characters). Numeric and V codes: first three characters.",
+    "baseline": "Original 18 chapter prototypes, using the same preprocessed sub-diagnoses and maximum-score merging.",
+    "non_diagnosis": "Hospital workflow terms are removed before retrieval. Inputs with no remaining diagnosis return no diagnosis found and count as misses; they remain in the denominator."
+  },
+  "no_diagnosis_found": 0,
+  "metrics": {
+    "chapter_top1": 0.32558139534883723,
+    "chapter_top3": 0.5193798449612403,
+    "prefix_top5": 0.16279069767441862,
+    "any_code_prefix_top5": 0.46511627906976744,
+    "baseline_chapter_top1": 0.4728682170542636,
+    "baseline_chapter_top3": 0.7131782945736435
+  },
+  "hit_counts": {
+    "chapter_top1": 42,
+    "chapter_top3": 67,
+    "prefix_top5": 21,
+    "any_code_prefix_top5": 60,
+    "baseline_chapter_top1": 61,
+    "baseline_chapter_top3": 92
+  }
+}

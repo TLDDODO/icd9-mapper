@@ -138,7 +138,7 @@ class ClinicalBERTEmbedder:
 
 # ── Chapter Index Builder ─────────────────────────────────────────────────────
 
-# 18 ICD-9 chapter descriptions used as the retrieval index.
+# 19 ICD-9 chapter descriptions used as the retrieval index.
 # These are the "documents" in our vector search.
 CHAPTER_DESCRIPTIONS = {
     "Infectious and Parasitic Diseases":
@@ -177,16 +177,23 @@ CHAPTER_DESCRIPTIONS = {
         "fracture trauma injury accident poisoning overdose burn",
     "Supplementary V Codes":
         "history screening checkup vaccination follow-up status",
+    "Supplementary E Codes":
+        "external cause accident fall collision motor vehicle assault adverse effect drug poisoning",
 }
 
 
-def build_chapter_index(embedder) -> tuple[list[str], np.ndarray]:
+def build_chapter_index(embedder, include_e_codes: bool = True) -> tuple[list[str], np.ndarray]:
     """
     Encode all chapter descriptions into vectors.
     Returns (chapter_names, chapter_embeddings).
+    include_e_codes=False preserves the original admissions comparison baseline.
     """
-    chapter_names = list(CHAPTER_DESCRIPTIONS.keys())
-    chapter_texts = list(CHAPTER_DESCRIPTIONS.values())
+    descriptions = {
+        name: text for name, text in CHAPTER_DESCRIPTIONS.items()
+        if include_e_codes or name != "Supplementary E Codes"
+    }
+    chapter_names = list(descriptions.keys())
+    chapter_texts = list(descriptions.values())
     print(f"[Index] Building chapter index ({len(chapter_names)} chapters)...")
     chapter_embeddings = embedder.encode(chapter_texts, batch_size=18)
     print("[Index] Done.")

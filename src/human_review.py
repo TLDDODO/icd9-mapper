@@ -44,11 +44,9 @@ def display_prediction(text: str, true_chapter: str,
     """Print formatted prediction display."""
     print("\n" + "─"*60)
     print(f"INPUT TEXT:\n  {text}")
-    print(f"\nTRUE CHAPTER:  {true_chapter}")
     print("\nMODEL PREDICTIONS:")
     for p in predictions:
-        marker = "✓" if p["chapter"] == true_chapter else " "
-        print(f"  [{p['rank']}] {marker} {p['chapter']:<45}  score={p['score']:.3f}")
+        print(f"  [{p['rank']}] {p['chapter']:<45}  score={p['score']:.3f}")
     print()
 
 
@@ -147,6 +145,7 @@ def run_review_session(
         }
         append_review_log(row)
 
+        print(f"  TRUE CHAPTER: {true}")
         status = "✓ Correct" if human_correct else "✗ Incorrect"
         print(f"  → Logged: {status}")
 
