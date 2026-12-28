@@ -1,0 +1,7 @@
+{
+  "model": "ClinicalBERT",
+  "top1_accuracy": 0.4695,
+  "top3_accuracy": 0.7248,
+  "macro_f1": 0.425,
+  "n_samples": 2914
+}

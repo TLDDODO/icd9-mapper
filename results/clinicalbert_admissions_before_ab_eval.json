@@ -1,0 +1,36 @@
+{
+  "model": "ClinicalBERT",
+  "model_name": "emilyalsentzer/Bio_ClinicalBERT",
+  "n_samples": 129,
+  "n_indexed_codes": 14567,
+  "data_counts": {
+    "total_admissions": 129,
+    "missing_text": 0,
+    "missing_primary_label": 0,
+    "missing_both": 0,
+    "dropped_total": 0,
+    "evaluated": 129
+  },
+  "definitions": {
+    "merge": "Maximum cosine similarity per candidate across sub-diagnoses; ties broken by ascending candidate label.",
+    "chapter_top3": "First three unique chapters among the top five predicted codes, in rank order.",
+    "prefix": "E codes: E plus three digits (first four characters). Numeric and V codes: first three characters.",
+    "baseline": "Original 18 chapter prototypes, using the same preprocessed sub-diagnoses and maximum-score merging."
+  },
+  "metrics": {
+    "chapter_top1": 0.32558139534883723,
+    "chapter_top3": 0.5193798449612403,
+    "prefix_top5": 0.17829457364341086,
+    "any_code_prefix_top5": 0.4806201550387597,
+    "baseline_chapter_top1": 0.4573643410852713,
+    "baseline_chapter_top3": 0.6976744186046512
+  },
+  "hit_counts": {
+    "chapter_top1": 42,
+    "chapter_top3": 67,
+    "prefix_top5": 23,
+    "any_code_prefix_top5": 62,
+    "baseline_chapter_top1": 59,
+    "baseline_chapter_top3": 90
+  }
+}

@@ -1,0 +1,990 @@
+{
+  "before": "minilm_admissions_after_ab_predictions.json",
+  "after": "minilm_admissions_after_nondiag_predictions.json",
+  "total_unique_items": 95,
+  "changed_count": 17,
+  "review_count": 17,
+  "no_diagnosis_found_count": 0,
+  "unchanged_count": 78,
+  "changed_items": [
+    {
+      "item_id": "item_006",
+      "raw_diagnosis": " MITRAL REGURGITATION;CORONARY ARTERY DISEASE\\CORONARY ARTERY BYPASS GRAFT WITH MVR  ? MITRAL VALVE REPLACEMENT /SDA",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "mitral regurgitation",
+        "coronary artery disease",
+        "coronary artery bypass graft with mitral valve replacement mitral valve replacement",
+        "sda"
+      ],
+      "after_queries": [
+        "mitral regurgitation",
+        "coronary artery disease",
+        "coronary artery bypass graft with mitral valve replacement mitral valve replacement"
+      ],
+      "before_candidates": [
+        {
+          "code": "3940",
+          "title": "Mitral stenosis"
+        },
+        {
+          "code": "74685",
+          "title": "Coronary artery anomaly"
+        },
+        {
+          "code": "V422",
+          "title": "Heart valve replaced by transplant"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "4240",
+          "title": "Mitral valve disorders"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "3940",
+          "title": "Mitral stenosis"
+        },
+        {
+          "code": "74685",
+          "title": "Coronary artery anomaly"
+        },
+        {
+          "code": "V422",
+          "title": "Heart valve replaced by transplant"
+        },
+        {
+          "code": "4240",
+          "title": "Mitral valve disorders"
+        },
+        {
+          "code": "41401",
+          "title": "Coronary atherosclerosis of native coronary artery"
+        }
+      ]
+    },
+    {
+      "item_id": "item_007",
+      "raw_diagnosis": "SYNCOPE;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "syncope",
+        "telemetry"
+      ],
+      "after_queries": [
+        "syncope"
+      ],
+      "before_candidates": [
+        {
+          "code": "9921",
+          "title": "Heat syncope"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "7802",
+          "title": "Syncope and collapse"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        },
+        {
+          "code": "7215",
+          "title": "Kissing spine"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "9921",
+          "title": "Heat syncope"
+        },
+        {
+          "code": "7802",
+          "title": "Syncope and collapse"
+        },
+        {
+          "code": "7215",
+          "title": "Kissing spine"
+        },
+        {
+          "code": "7851",
+          "title": "Palpitations"
+        },
+        {
+          "code": "78039",
+          "title": "Other convulsions"
+        }
+      ]
+    },
+    {
+      "item_id": "item_010",
+      "raw_diagnosis": "RECURRENT LEFT CAROTID STENOSIS,PRE HYDRATION",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "recurrent left carotid stenosis",
+        "pre hydration"
+      ],
+      "after_queries": [
+        "recurrent left carotid stenosis"
+      ],
+      "before_candidates": [
+        {
+          "code": "43310",
+          "title": "Occlusion and stenosis of carotid artery without mention of cerebral infarction"
+        },
+        {
+          "code": "27651",
+          "title": "Dehydration"
+        },
+        {
+          "code": "43311",
+          "title": "Occlusion and stenosis of carotid artery with cerebral infarction"
+        },
+        {
+          "code": "E9371",
+          "title": "Chloral hydrate group causing adverse effects in therapeutic use"
+        },
+        {
+          "code": "90000",
+          "title": "Injury to carotid artery, unspecified"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "43310",
+          "title": "Occlusion and stenosis of carotid artery without mention of cerebral infarction"
+        },
+        {
+          "code": "43311",
+          "title": "Occlusion and stenosis of carotid artery with cerebral infarction"
+        },
+        {
+          "code": "90000",
+          "title": "Injury to carotid artery, unspecified"
+        },
+        {
+          "code": "2275",
+          "title": "Benign neoplasm of carotid body"
+        },
+        {
+          "code": "90001",
+          "title": "Injury to common carotid artery"
+        }
+      ]
+    },
+    {
+      "item_id": "item_012",
+      "raw_diagnosis": "PULMONARY EDEMA\\CATH",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "pulmonary edema",
+        "cath"
+      ],
+      "after_queries": [
+        "pulmonary edema"
+      ],
+      "before_candidates": [
+        {
+          "code": "5184",
+          "title": "Acute edema of lung, unspecified"
+        },
+        {
+          "code": "4644",
+          "title": "Croup"
+        },
+        {
+          "code": "5061",
+          "title": "Acute pulmonary edema due to fumes and vapors"
+        },
+        {
+          "code": "30281",
+          "title": "Fetishism"
+        },
+        {
+          "code": "7823",
+          "title": "Edema"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "5184",
+          "title": "Acute edema of lung, unspecified"
+        },
+        {
+          "code": "5061",
+          "title": "Acute pulmonary edema due to fumes and vapors"
+        },
+        {
+          "code": "7823",
+          "title": "Edema"
+        },
+        {
+          "code": "7703",
+          "title": "Pulmonary hemorrhage"
+        },
+        {
+          "code": "4179",
+          "title": "Unspecified disease of pulmonary circulation"
+        }
+      ]
+    },
+    {
+      "item_id": "item_020",
+      "raw_diagnosis": "CHEST PAIN/ CATH",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "chest pain",
+        "cath"
+      ],
+      "after_queries": [
+        "chest pain"
+      ],
+      "before_candidates": [
+        {
+          "code": "78659",
+          "title": "Other chest pain"
+        },
+        {
+          "code": "4644",
+          "title": "Croup"
+        },
+        {
+          "code": "78650",
+          "title": "Chest pain, unspecified"
+        },
+        {
+          "code": "30281",
+          "title": "Fetishism"
+        },
+        {
+          "code": "95911",
+          "title": "Other injury of chest wall"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "78659",
+          "title": "Other chest pain"
+        },
+        {
+          "code": "78650",
+          "title": "Chest pain, unspecified"
+        },
+        {
+          "code": "95911",
+          "title": "Other injury of chest wall"
+        },
+        {
+          "code": "7867",
+          "title": "Abnormal chest sounds"
+        },
+        {
+          "code": "5173",
+          "title": "Acute chest syndrome"
+        }
+      ]
+    },
+    {
+      "item_id": "item_022",
+      "raw_diagnosis": "ESOPHAGEAL CANCER/SDA",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "esophageal cancer",
+        "sda"
+      ],
+      "after_queries": [
+        "esophageal cancer"
+      ],
+      "before_candidates": [
+        {
+          "code": "2301",
+          "title": "Carcinoma in situ of esophagus"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "1509",
+          "title": "Malignant neoplasm of esophagus, unspecified site"
+        },
+        {
+          "code": "73632",
+          "title": "Coxa vara (acquired)"
+        },
+        {
+          "code": "1508",
+          "title": "Malignant neoplasm of other specified part of esophagus"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "2301",
+          "title": "Carcinoma in situ of esophagus"
+        },
+        {
+          "code": "1509",
+          "title": "Malignant neoplasm of esophagus, unspecified site"
+        },
+        {
+          "code": "1508",
+          "title": "Malignant neoplasm of other specified part of esophagus"
+        },
+        {
+          "code": "1504",
+          "title": "Malignant neoplasm of middle third of esophagus"
+        },
+        {
+          "code": "1503",
+          "title": "Malignant neoplasm of upper third of esophagus"
+        }
+      ]
+    },
+    {
+      "item_id": "item_028",
+      "raw_diagnosis": "SEPSIS;PNEUMONIA;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "sepsis",
+        "pneumonia",
+        "telemetry"
+      ],
+      "after_queries": [
+        "sepsis",
+        "pneumonia"
+      ],
+      "before_candidates": [
+        {
+          "code": "99591",
+          "title": "Sepsis"
+        },
+        {
+          "code": "4829",
+          "title": "Bacterial pneumonia, unspecified"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "99592",
+          "title": "Severe sepsis"
+        },
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "99591",
+          "title": "Sepsis"
+        },
+        {
+          "code": "4829",
+          "title": "Bacterial pneumonia, unspecified"
+        },
+        {
+          "code": "99592",
+          "title": "Severe sepsis"
+        },
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        },
+        {
+          "code": "78552",
+          "title": "Septic shock"
+        }
+      ]
+    },
+    {
+      "item_id": "item_034",
+      "raw_diagnosis": "HYPOTENSION;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "hypotension",
+        "telemetry"
+      ],
+      "after_queries": [
+        "hypotension"
+      ],
+      "before_candidates": [
+        {
+          "code": "4589",
+          "title": "Hypotension, unspecified"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "4588",
+          "title": "Other specified hypotension"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        },
+        {
+          "code": "4581",
+          "title": "Chronic hypotension"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "4589",
+          "title": "Hypotension, unspecified"
+        },
+        {
+          "code": "4588",
+          "title": "Other specified hypotension"
+        },
+        {
+          "code": "4581",
+          "title": "Chronic hypotension"
+        },
+        {
+          "code": "45829",
+          "title": "Other iatrogenic hypotension"
+        },
+        {
+          "code": "4580",
+          "title": "Orthostatic hypotension"
+        }
+      ]
+    },
+    {
+      "item_id": "item_035",
+      "raw_diagnosis": "SEPSIS;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "sepsis",
+        "telemetry"
+      ],
+      "after_queries": [
+        "sepsis"
+      ],
+      "before_candidates": [
+        {
+          "code": "99591",
+          "title": "Sepsis"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "99592",
+          "title": "Severe sepsis"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        },
+        {
+          "code": "78552",
+          "title": "Septic shock"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "99591",
+          "title": "Sepsis"
+        },
+        {
+          "code": "99592",
+          "title": "Severe sepsis"
+        },
+        {
+          "code": "78552",
+          "title": "Septic shock"
+        },
+        {
+          "code": "67020",
+          "title": "Puerperal sepsis, unspecified as to episode of care or not applicable"
+        },
+        {
+          "code": "99802",
+          "title": "Postoperative shock, septic"
+        }
+      ]
+    },
+    {
+      "item_id": "item_037",
+      "raw_diagnosis": "TACHYPNEA;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "tachypnea",
+        "telemetry"
+      ],
+      "after_queries": [
+        "tachypnea"
+      ],
+      "before_candidates": [
+        {
+          "code": "78606",
+          "title": "Tachypnea"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "7706",
+          "title": "Transitory tachypnea of newborn"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        },
+        {
+          "code": "7850",
+          "title": "Tachycardia, unspecified"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "78606",
+          "title": "Tachypnea"
+        },
+        {
+          "code": "7706",
+          "title": "Transitory tachypnea of newborn"
+        },
+        {
+          "code": "7850",
+          "title": "Tachycardia, unspecified"
+        },
+        {
+          "code": "78603",
+          "title": "Apnea"
+        },
+        {
+          "code": "4272",
+          "title": "Paroxysmal tachycardia, unspecified"
+        }
+      ]
+    },
+    {
+      "item_id": "item_053",
+      "raw_diagnosis": "SYNCOPE;TELEMETRY;INTRACRANIAL HEMORRHAGE",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "syncope",
+        "telemetry",
+        "intracranial hemorrhage"
+      ],
+      "after_queries": [
+        "syncope",
+        "intracranial hemorrhage"
+      ],
+      "before_candidates": [
+        {
+          "code": "9921",
+          "title": "Heat syncope"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "4329",
+          "title": "Unspecified intracranial hemorrhage"
+        },
+        {
+          "code": "7802",
+          "title": "Syncope and collapse"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "9921",
+          "title": "Heat syncope"
+        },
+        {
+          "code": "4329",
+          "title": "Unspecified intracranial hemorrhage"
+        },
+        {
+          "code": "7802",
+          "title": "Syncope and collapse"
+        },
+        {
+          "code": "85301",
+          "title": "Other and unspecified intracranial hemorrhage following injury without mention of open intracranial wound, with no loss of consciousness"
+        },
+        {
+          "code": "7215",
+          "title": "Kissing spine"
+        }
+      ]
+    },
+    {
+      "item_id": "item_054",
+      "raw_diagnosis": "LEFT HIP OA/SDA",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "left hip oa",
+        "sda"
+      ],
+      "after_queries": [
+        "left hip oa"
+      ],
+      "before_candidates": [
+        {
+          "code": "V4364",
+          "title": "Hip joint replacement"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "73630",
+          "title": "Unspecified acquired deformity of hip"
+        },
+        {
+          "code": "73632",
+          "title": "Coxa vara (acquired)"
+        },
+        {
+          "code": "V8821",
+          "title": "Acquired absence of hip joint"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "V4364",
+          "title": "Hip joint replacement"
+        },
+        {
+          "code": "73630",
+          "title": "Unspecified acquired deformity of hip"
+        },
+        {
+          "code": "V8821",
+          "title": "Acquired absence of hip joint"
+        },
+        {
+          "code": "83511",
+          "title": "Open posterior dislocation of hip"
+        },
+        {
+          "code": "9596",
+          "title": "Hip and thigh injury"
+        }
+      ]
+    },
+    {
+      "item_id": "item_071",
+      "raw_diagnosis": "INFERIOR MYOCARDIAL INFARCTION\\CATH",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "inferior myocardial infarction",
+        "cath"
+      ],
+      "after_queries": [
+        "inferior myocardial infarction"
+      ],
+      "before_candidates": [
+        {
+          "code": "41042",
+          "title": "Acute myocardial infarction of other inferior wall, subsequent episode of care"
+        },
+        {
+          "code": "4644",
+          "title": "Croup"
+        },
+        {
+          "code": "41041",
+          "title": "Acute myocardial infarction of other inferior wall, initial episode of care"
+        },
+        {
+          "code": "30281",
+          "title": "Fetishism"
+        },
+        {
+          "code": "41040",
+          "title": "Acute myocardial infarction of other inferior wall, episode of care unspecified"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "41042",
+          "title": "Acute myocardial infarction of other inferior wall, subsequent episode of care"
+        },
+        {
+          "code": "41041",
+          "title": "Acute myocardial infarction of other inferior wall, initial episode of care"
+        },
+        {
+          "code": "41040",
+          "title": "Acute myocardial infarction of other inferior wall, episode of care unspecified"
+        },
+        {
+          "code": "42979",
+          "title": "Certain sequelae of myocardial infarction, not elsewhere classified, other"
+        },
+        {
+          "code": "4110",
+          "title": "Postmyocardial infarction syndrome"
+        }
+      ]
+    },
+    {
+      "item_id": "item_074",
+      "raw_diagnosis": "RENAL CANCER/SDA",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "renal cancer",
+        "sda"
+      ],
+      "after_queries": [
+        "renal cancer"
+      ],
+      "before_candidates": [
+        {
+          "code": "20924",
+          "title": "Malignant carcinoid tumor of the kidney"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "1890",
+          "title": "Malignant neoplasm of kidney, except pelvis"
+        },
+        {
+          "code": "73632",
+          "title": "Coxa vara (acquired)"
+        },
+        {
+          "code": "1891",
+          "title": "Malignant neoplasm of renal pelvis"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "20924",
+          "title": "Malignant carcinoid tumor of the kidney"
+        },
+        {
+          "code": "1890",
+          "title": "Malignant neoplasm of kidney, except pelvis"
+        },
+        {
+          "code": "1891",
+          "title": "Malignant neoplasm of renal pelvis"
+        },
+        {
+          "code": "1980",
+          "title": "Secondary malignant neoplasm of kidney"
+        },
+        {
+          "code": "20964",
+          "title": "Benign carcinoid tumor of the kidney"
+        }
+      ]
+    },
+    {
+      "item_id": "item_085",
+      "raw_diagnosis": "ESOPHAGEAL CA/SDA",
+      "admission_count": 2,
+      "change": "candidates changed",
+      "before_queries": [
+        "esophageal cancer",
+        "sda"
+      ],
+      "after_queries": [
+        "esophageal cancer"
+      ],
+      "before_candidates": [
+        {
+          "code": "2301",
+          "title": "Carcinoma in situ of esophagus"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "1509",
+          "title": "Malignant neoplasm of esophagus, unspecified site"
+        },
+        {
+          "code": "73632",
+          "title": "Coxa vara (acquired)"
+        },
+        {
+          "code": "1508",
+          "title": "Malignant neoplasm of other specified part of esophagus"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "2301",
+          "title": "Carcinoma in situ of esophagus"
+        },
+        {
+          "code": "1509",
+          "title": "Malignant neoplasm of esophagus, unspecified site"
+        },
+        {
+          "code": "1508",
+          "title": "Malignant neoplasm of other specified part of esophagus"
+        },
+        {
+          "code": "1504",
+          "title": "Malignant neoplasm of middle third of esophagus"
+        },
+        {
+          "code": "1503",
+          "title": "Malignant neoplasm of upper third of esophagus"
+        }
+      ]
+    },
+    {
+      "item_id": "item_089",
+      "raw_diagnosis": "PNEUMONIA;TELEMETRY",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "pneumonia",
+        "telemetry"
+      ],
+      "after_queries": [
+        "pneumonia"
+      ],
+      "before_candidates": [
+        {
+          "code": "4829",
+          "title": "Bacterial pneumonia, unspecified"
+        },
+        {
+          "code": "70402",
+          "title": "Telogen effluvium"
+        },
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        },
+        {
+          "code": "037",
+          "title": "Tetanus"
+        },
+        {
+          "code": "48289",
+          "title": "Pneumonia due to other specified bacteria"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "4829",
+          "title": "Bacterial pneumonia, unspecified"
+        },
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        },
+        {
+          "code": "48289",
+          "title": "Pneumonia due to other specified bacteria"
+        },
+        {
+          "code": "4838",
+          "title": "Pneumonia due to other specified organism"
+        },
+        {
+          "code": "4809",
+          "title": "Viral pneumonia, unspecified"
+        }
+      ]
+    },
+    {
+      "item_id": "item_090",
+      "raw_diagnosis": "CORONARY ARTERY DISEASE\\CORONARY ARTERY BYPASS GRAFT /SDA",
+      "admission_count": 1,
+      "change": "candidates changed",
+      "before_queries": [
+        "coronary artery disease",
+        "coronary artery bypass graft",
+        "sda"
+      ],
+      "after_queries": [
+        "coronary artery disease",
+        "coronary artery bypass graft"
+      ],
+      "before_candidates": [
+        {
+          "code": "74685",
+          "title": "Coronary artery anomaly"
+        },
+        {
+          "code": "41404",
+          "title": "Coronary atherosclerosis of artery bypass graft"
+        },
+        {
+          "code": "30752",
+          "title": "Pica"
+        },
+        {
+          "code": "41401",
+          "title": "Coronary atherosclerosis of native coronary artery"
+        },
+        {
+          "code": "41405",
+          "title": "Coronary atherosclerosis of unspecified bypass graft"
+        }
+      ],
+      "after_candidates": [
+        {
+          "code": "74685",
+          "title": "Coronary artery anomaly"
+        },
+        {
+          "code": "41404",
+          "title": "Coronary atherosclerosis of artery bypass graft"
+        },
+        {
+          "code": "41401",
+          "title": "Coronary atherosclerosis of native coronary artery"
+        },
+        {
+          "code": "41405",
+          "title": "Coronary atherosclerosis of unspecified bypass graft"
+        },
+        {
+          "code": "41400",
+          "title": "Coronary atherosclerosis of unspecified type of vessel, native or graft"
+        }
+      ]
+    }
+  ]
+}

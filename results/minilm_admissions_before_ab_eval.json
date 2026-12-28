@@ -1,0 +1,36 @@
+{
+  "model": "MiniLM",
+  "model_name": "all-MiniLM-L6-v2",
+  "n_samples": 129,
+  "n_indexed_codes": 14567,
+  "data_counts": {
+    "total_admissions": 129,
+    "missing_text": 0,
+    "missing_primary_label": 0,
+    "missing_both": 0,
+    "dropped_total": 0,
+    "evaluated": 129
+  },
+  "definitions": {
+    "merge": "Maximum cosine similarity per candidate across sub-diagnoses; ties broken by ascending candidate label.",
+    "chapter_top3": "First three unique chapters among the top five predicted codes, in rank order.",
+    "prefix": "E codes: E plus three digits (first four characters). Numeric and V codes: first three characters.",
+    "baseline": "Original 18 chapter prototypes, using the same preprocessed sub-diagnoses and maximum-score merging."
+  },
+  "metrics": {
+    "chapter_top1": 0.3643410852713178,
+    "chapter_top3": 0.5348837209302325,
+    "prefix_top5": 0.2558139534883721,
+    "any_code_prefix_top5": 0.6046511627906976,
+    "baseline_chapter_top1": 0.4728682170542636,
+    "baseline_chapter_top3": 0.6821705426356589
+  },
+  "hit_counts": {
+    "chapter_top1": 47,
+    "chapter_top3": 69,
+    "prefix_top5": 33,
+    "any_code_prefix_top5": 78,
+    "baseline_chapter_top1": 61,
+    "baseline_chapter_top3": 88
+  }
+}

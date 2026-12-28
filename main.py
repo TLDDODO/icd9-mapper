@@ -16,6 +16,8 @@ Usage:
     python main.py                   # full run, both models
     python main.py --model minilm    # MiniLM only (faster)
     python main.py --review          # human review session only
+    python main.py --source admissions  # admission diagnosis to ICD-9 codes
+    python main.py --predict "STROKE/TIA"  # single diagnosis prediction
 """
 
 import argparse
@@ -142,15 +144,77 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model",
         choices=["minilm", "clinicalbert", "both"],
-        default="both",
-        help="Which embedding model to run"
+        default=None,
+        help="Embedding model (default: minilm for admissions and prediction; both for dictionary evaluation)"
     )
     parser.add_argument(
         "--review",
         action="store_true",
         help="Launch human review session after evaluation"
     )
+    parser.add_argument(
+        "--source",
+        choices=["dictionary", "admissions"],
+        default="dictionary",
+        help="Evaluation source: ICD dictionary titles (default) or admission diagnoses"
+    )
+    parser.add_argument(
+        "--predict", "--query",
+        dest="predict",
+        metavar="TEXT",
+        help="Predict ICD-9 codes for a single free-text diagnosis"
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Top-1 score threshold for single-query routing (default: 0.92). "
+             "Scores at or above it are labeled high confidence; others need review. "
+             "Both tiers require human confirmation."
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print single-query prediction as JSON"
+    )
+    parser.add_argument(
+        "--run-name",
+        default="after_nondiag",
+        help="Suffix for admissions result files (default: after_nondiag)"
+    )
     args = parser.parse_args()
+
+    if args.predict is not None:
+        if args.model == "both":
+            parser.error("--predict supports --model minilm or --model clinicalbert")
+        if args.review:
+            parser.error("--review cannot be combined with --predict")
+        from predict import DEFAULT_THRESHOLD, predict, print_prediction
+        threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
+        try:
+            result = predict(args.predict, model=args.model or "minilm", threshold=threshold)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print_prediction(result, as_json=args.json)
+        sys.exit(0)
+
+    if args.threshold is not None or args.json:
+        parser.error("--threshold and --json require --predict")
+
+    if args.model is None:
+        args.model = "minilm" if args.source == "admissions" else "both"
+
+    if args.source == "admissions":
+        if args.review:
+            parser.error("--review is only supported with --source dictionary")
+        from admissions import run_admissions
+        run_admissions(
+            use_minilm=(args.model in ["minilm", "both"]),
+            use_clinicalbert=(args.model in ["clinicalbert", "both"]),
+            results_dir=RESULTS_DIR,
+            run_name=args.run_name,
+        )
+        sys.exit(0)
 
     run_pipeline(
         use_minilm=(args.model in ["minilm", "both"]),

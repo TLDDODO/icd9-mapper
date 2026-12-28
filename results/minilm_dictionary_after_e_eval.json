@@ -1,0 +1,7 @@
+{
+  "model": "MiniLM",
+  "top1_accuracy": 0.4815,
+  "top3_accuracy": 0.7687,
+  "macro_f1": 0.4462,
+  "n_samples": 2914
+}

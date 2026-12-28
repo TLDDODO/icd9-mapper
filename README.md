@@ -1,15 +1,154 @@
-# ICD-9 Chapter Mapping Pipeline
+# icd9-mapper
 
-Maps ICD-9 diagnosis titles to disease chapters with embedding retrieval and optional human-in-the-loop review.
+An AI medical-coding assistant that turns free-text admission diagnoses into suggested ICD-9 codes and routes low-confidence cases to a human reviewer.
+
+Predictions are labeled **high confidence** or **needs review**. A human reviewer must confirm the suggested codes in both tiers.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 
-This repository implements ICD-9 chapter mapping (`icd9-mapper`). Input is a diagnosis title such as `Chills (without fever)`. Output is the top-3 ICD-9 chapters with cosine-similarity scores.
+## Example
+
+Actual output with the default MiniLM code index and default threshold of 0.92:
+
+```console
+$ python main.py --predict "STROKE/TIA"
+Input: STROKE/TIA
+Model: minilm (code index)
+Preprocessed sub-diagnoses: ["stroke", "transient ischemic attack"]
+1. 43411 | Cerebral embolism with cerebral infarction | Circulatory System | score=0.5507
+   ICD-10-CM: I63.40 Cerebral infarction due to embolism of unspecified cerebral artery [approximate=true]
+2. 4359 | Unspecified transient cerebral ischemia | Circulatory System | score=0.6318
+   ICD-10-CM: G45.9 Transient cerebral ischemic attack, unspecified [approximate=true]
+   ICD-10-CM: I67.848 Other cerebrovascular vasospasm and vasoconstriction [approximate=true]
+3. 3485 | Cerebral edema | Nervous System and Sense Organs | score=0.5432
+   ICD-10-CM: G93.6 Cerebral edema [approximate=true]
+4. 4358 | Other specified transient cerebral ischemias | Circulatory System | score=0.5886
+   ICD-10-CM: G45.1 Carotid artery syndrome (hemispheric) [approximate=true]
+   ICD-10-CM: G45.8 Other transient cerebral ischemic attacks and related syndromes [approximate=true]
+5. 43410 | Cerebral embolism without mention of cerebral infarction | Circulatory System | score=0.5300
+   ICD-10-CM: I66.09 Occlusion and stenosis of unspecified middle cerebral artery [approximate=true]
+   ICD-10-CM: I66.19 Occlusion and stenosis of unspecified anterior cerebral artery [approximate=true]
+   ICD-10-CM: I66.29 Occlusion and stenosis of unspecified posterior cerebral artery [approximate=true]
+   ICD-10-CM: I66.9 Occlusion and stenosis of unspecified cerebral artery [approximate=true]
+ICD-10-CM codes and names come from the official CMS 2018 GEMs crosswalk, not direct model predictions.
+routing: needs review
+Human confirmation is required for both high confidence and needs review predictions.
+```
+
+## Quick Start
+
+```bash
+git clone https://github.com/TLDDODO/icd9-mapper.git
+cd icd9-mapper
+
+python -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+
+# Single prediction (MiniLM by default)
+python main.py --predict "SEPSIS"
+python main.py --predict "SEPSIS" --model clinicalbert --threshold 0.95
+python main.py --predict "SEPSIS" --json
+
+# Admission diagnoses: code-level index and chapter-prototype comparison
+python main.py --source admissions
+python main.py --source admissions --model both --run-name my_run
+
+# Dictionary evaluation: MiniLM and ClinicalBERT
+python main.py
+python main.py --model minilm
+python main.py --model clinicalbert
+
+# Dictionary evaluation, then an interactive review session
+python main.py --model minilm --review
+
+# Tests
+python -m pytest -q
+```
+
+The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `emilyalsentzer/Bio_ClinicalBERT`.
+
+## How predictions are made
+
+- **Preprocessing.** General clinical abbreviations in `src/clinical_abbreviations.py` are expanded, and the text is split into individual diagnoses on semicolons, slashes, backslashes, commas, and other separators. Non-diagnosis workflow terms listed in `src/non_diagnosis_terms.py`, such as `CATH`, `SDA`, `TELEMETRY`, and `PRE HYDRATION`, are removed before retrieval. If no diagnosis remains, the output is `no diagnosis found`.
+- **Code index.** The default MiniLM index contains all 14,567 `long_title` entries from `D_ICD_DIAGNOSES.csv` and is cached in `data/cache/`. ClinicalBERT can also be used. Each sub-diagnosis is retrieved separately, and up to five ICD-9 codes are returned, with chapters derived from the codes.
+- **Merging.** When a text contains several diagnoses, candidates are taken from each diagnosis in turn and deduplicated. Personal history and family history V codes are moved behind other candidates unless the input mentions history.
+- **Routing.** A prediction is labeled `high confidence` when the score of its first candidate is at least 0.92, and `needs review` otherwise. Change the threshold with `--threshold`. A human reviewer confirms both tiers.
+
+### ICD-10-CM crosswalk
+
+ICD-10-CM codes and names come from the official **CMS 2018 GEMs** crosswalk (`2018_I9gem.txt`) and the CMS 2018 ICD-10-CM code descriptions (`icd10cm_codes_2018.txt`). They are not direct model predictions. All accuracy metrics are computed only on ICD-9 labels. When one ICD-9 code maps to several ICD-10-CM codes, all are listed; the original approximate flag is preserved, and codes without a mapping are shown as `no map`.
+
+## Evaluation on admission text
+
+The 129 admission records contain 95 unique diagnosis texts. The default MiniLM code index was evaluated on these 95 texts. The reviewer saw the original text and five shuffled candidates, without scores, model rankings, or discharge codes, and selected every candidate that matched the text. Top-1 acceptance means the first candidate was selected. Top-5 acceptance means at least one of the five candidates was selected.
+
+| Metric | Result |
+|---|---:|
+| Top-5 acceptance | 70/95 (73.7%) |
+| Top-1 acceptance | 43/95 (45.3%) |
+| High confidence (first-candidate score >= 0.92; 24/95 texts): Top-1 acceptance | 22/24 (91.7%) |
+| Needs review (first-candidate score < 0.92; 71/95 texts): Top-1 acceptance | 21/71 (29.6%) |
+
+Suggestions were judged by an LLM reviewer against a fixed rubric.
+
+The 0.92 threshold was chosen on the same 95-item dataset. These numbers were measured **before** adding the non-diagnosis procedural term filter (`CATH`, `SDA`, `TELEMETRY`, `PRE HYDRATION`, etc.). After filtering, candidates changed for 17 of the 95 texts; those changed candidates were not re-evaluated by the reviewer.
+
+Sources: [`results/llm_review_annotations.csv`](results/llm_review_annotations.csv), [`results/llm_review_f_metrics.json`](results/llm_review_f_metrics.json), and `results/minilm_admissions_after_ab_predictions.json`.
+
+```bash
+# Recompute the review metrics
+python scripts/score_human_review.py \
+  --annotations results/llm_review_annotations.csv \
+  --predictions results/minilm_admissions_after_ab_predictions.json \
+  --require-complete
+
+# Open a local blind review page (saves progress; export to CSV)
+python scripts/review_app.py
+```
 
 ---
 
-## Pipeline
+## Discharge-code benchmark and dictionary evaluation
+
+### Discharge-code benchmark
+
+`ADMISSIONS.csv` is joined to `DIAGNOSES_ICD.csv` on `hadm_id`. The input is the free-text admission `diagnosis`, and the primary label is the discharge code with `seq_num=1`. Of 129 admissions, 0 lacked diagnosis text and 0 lacked a primary label, so all 129 were evaluated.
+
+Code matches use the first three characters (for E codes, E plus three digits). Chapter Top-3 for the code index uses the first three unique chapters among the five predicted codes. "Before A/B" merged candidates by maximum similarity. "After A/B" introduced round-robin merging across diagnoses and demotion of history codes. The following results are from before the non-diagnosis filter; the chapter-prototype baseline was identical in the before and after A/B runs.
+
+| Model | Index | Chapter Top-1 | Chapter Top-3 | Primary code prefix Top-5 | Any admission code prefix Top-5 |
+|---|---|---:|---:|---:|---:|
+| MiniLM | Code index, before A/B | 36.43% (47/129) | 53.49% (69/129) | 25.58% (33/129) | 60.47% (78/129) |
+| MiniLM | Code index, after A/B | 37.98% (49/129) | 54.26% (70/129) | 25.58% (33/129) | 58.91% (76/129) |
+| MiniLM | Original 18 chapter prototypes | 47.29% (61/129) | 68.22% (88/129) | N/A | N/A |
+| ClinicalBERT | Code index, before A/B | 32.56% (42/129) | 51.94% (67/129) | 17.83% (23/129) | 48.06% (62/129) |
+| ClinicalBERT | Code index, after A/B | 32.56% (42/129) | 48.84% (63/129) | 15.50% (20/129) | 45.74% (59/129) |
+| ClinicalBERT | Original 18 chapter prototypes | 45.74% (59/129) | 69.77% (90/129) | N/A | N/A |
+| — | Fixed guess: five most frequent categories across all admission codes (427, 276, 401, 584, 250) | N/A | N/A | 2.33% (3/129) | 91.47% (118/129) |
+| — | Fixed guess: five most frequent primary-diagnosis categories (038, 410, 428, 518, 486) | N/A | N/A | 40.31% (52/129) | 72.87% (94/129) |
+
+The two fixed-guess baselines use different sets of codes, with frequencies counted on the same 129 admissions ([`results/majority_baseline.json`](results/majority_baseline.json)). The five most frequent categories across all admission codes match at least one code in 118/129 admissions. The five most frequent primary-diagnosis categories match the primary code in 52/129 admissions.
+
+Free-text admission diagnoses and final discharge ICD codes describe different things. Admission text records the initial reason for admission, whereas discharge codes are assigned after the hospital stay and include the final primary diagnosis, complications, and comorbidities. Matching admission text to its meaning is therefore a different task from predicting discharge codes, and agreement with discharge codes should not be read as a direct measure of whether a suggestion matches the admission text.
+
+Results after adding the non-diagnosis filter:
+
+| Model | Index | Chapter Top-1 | Chapter Top-3 | Primary code prefix Top-5 | Any admission code prefix Top-5 |
+|---|---|---:|---:|---:|---:|
+| MiniLM | Code index, after non-diagnosis filter | 37.98% (49/129) | 53.49% (69/129) | 25.58% (33/129) | 59.69% (77/129) |
+| MiniLM | Original 18 chapter prototypes, after filter | 47.29% (61/129) | 68.22% (88/129) | N/A | N/A |
+| ClinicalBERT | Code index, after non-diagnosis filter | 32.56% (42/129) | 51.94% (67/129) | 16.28% (21/129) | 46.51% (60/129) |
+| ClinicalBERT | Original 18 chapter prototypes, after filter | 47.29% (61/129) | 71.32% (92/129) | N/A | N/A |
+
+Sources: `results/*_admissions_{before_ab,after_ab,after_nondiag}_eval.json`. Running `python main.py --source admissions` writes `results/*_admissions_<run-name>_eval.json` and the corresponding predictions; the default run name is `after_nondiag`. Use a new `--run-name` to keep existing results. The names `before_ab` and `after_ab` are reserved.
+
+### Dictionary evaluation
+
+The original dictionary evaluation maps held-out ICD-9 titles to disease chapters using chapter prototypes only. It now includes a prototype for **Supplementary E Codes**, for 19 chapter prototypes in total. Dictionary titles are not used as the index here, because each title would retrieve itself.
 
 ```mermaid
 flowchart TD
@@ -18,28 +157,74 @@ flowchart TD
     C --> D["spaCy tokenize long_title<br/>keep clinical negations"]
     D --> E["Stratified 80/20 split<br/>random_state=42"]
     E --> F["Held-out titles<br/>n=2914"]
-    G["18 chapter prototype texts"] --> H["Embed with MiniLM<br/>and/or Bio_ClinicalBERT"]
+    G["19 chapter prototype texts"] --> H["Embed with MiniLM<br/>and/or Bio_ClinicalBERT"]
     F --> I["Embed held-out titles"]
     H --> J["Cosine similarity retrieval<br/>top-3 chapters"]
     I --> J
     J --> K["Evaluate top-1, top-3, macro F1<br/>save JSON and confusion matrix"]
-    J --> L["Optional HITL CLI review<br/>accept, override, skip, or quit"]
+    J --> L["Optional CLI review<br/>accept, override, skip, or quit"]
     L --> M["results/human_review_log.csv"]
-    K --> N["results/*_eval.json<br/>results/*_confusion.png"]
 ```
 
-The retrieval index is built from 18 chapter prototype strings in `src/embedder.py`. Held-out evaluation uses dictionary `long_title` text after spaCy normalization. The 80% split is created in `main.py` and is unused when the chapter index is built.
+Held-out evaluation uses dictionary `long_title` text after spaCy normalization. The 80% split is created in `main.py` and is unused when the chapter index is built.
+
+| Model | Chapter prototypes | Top-1 accuracy | Top-3 accuracy | Macro F1 | n |
+|---|---|---:|---:|---:|---:|
+| MiniLM (`all-MiniLM-L6-v2`) | Original 18 | 0.4423 | 0.6935 | 0.4119 | 2,914 |
+| MiniLM (`all-MiniLM-L6-v2`) | 19, including Supplementary E Codes | 0.4815 | 0.7687 | 0.4462 | 2,914 |
+| ClinicalBERT (`emilyalsentzer/Bio_ClinicalBERT`) | Original 18 | 0.4348 | 0.6496 | 0.3926 | 2,914 |
+| ClinicalBERT (`emilyalsentzer/Bio_ClinicalBERT`) | 19, including Supplementary E Codes | 0.4695 | 0.7248 | 0.4250 | 2,914 |
+
+Sources: `results/minilm_eval.json`, `results/clinicalbert_eval.json`, and `results/*_dictionary_{before_e,after_e}_eval.json`.
+
+![MiniLM confusion matrix](results/minilm_confusion.png)
+
+![ClinicalBERT confusion matrix](results/clinicalbert_confusion.png)
+
+---
+
+### Earlier dictionary review log
+
+`results/human_review_log.csv` contains 27 reviewed titles from a session on 2026-02-25. In that log, the model's top-1 chapter matched the gold label on 18/27 rows, and the recorded human chapter matched the gold label on 26/27 rows. Scores below are rounded to 3 decimal places, matching the CLI display.
+
+| Title | Gold chapter | Model top-1 | Score | Human choice |
+|-------|--------------|-------------|------:|--------------|
+| Chills (without fever) | Symptoms, Signs, Ill-defined Conditions | Symptoms, Signs, Ill-defined Conditions | 0.515 | rank 1 |
+| Malignant neoplasm of parietal lobe | Neoplasms | Neoplasms | 0.454 | rank 1 |
+| Bagassosis | Respiratory System | Congenital Anomalies | 0.260 | rank 3 (Respiratory System) |
+| Sickle-cell trait | Diseases of the Blood | Symptoms, Signs, Ill-defined Conditions | 0.291 | rank 2 (Diseases of the Blood) |
+| Personal history of malignant neoplasm of eye | Supplementary V Codes | Neoplasms | 0.483 | rank 2 (Supplementary V Codes) |
+| Endocrine disorder arising from mental factors | Mental Disorders | Endocrine, Nutritional, Metabolic, Immunity | 0.491 | rank 1 |
+
+This is a separate 27-row sample from the earlier dictionary pipeline, distinct from the 95-item LLM review above. `--review` uses MiniLM predictions when MiniLM is run; otherwise it uses ClinicalBERT. The CLI accepts `1` / `2` / `3` to select a predicted chapter, `s` to skip, and `q` to quit. The correct answer is not shown before the reviewer makes a choice.
 
 ---
 
 ## Data
 
-Both CSV files in `data/raw/` are byte-identical to the corresponding tables in [MIMIC-III Clinical Database Demo v1.4](https://doi.org/10.13026/C2HM2Q) on PhysioNet. SHA-256 checksums match the published `SHA256SUMS.txt`.
+All three MIMIC-III CSV files in `data/raw/` are byte-identical to the corresponding tables in [MIMIC-III Clinical Database Demo v1.4](https://doi.org/10.13026/C2HM2Q) on PhysioNet. SHA-256 checksums match the published `SHA256SUMS.txt`.
 
 | File | Rows | Role in this repo |
 |------|------|-------------------|
 | `data/raw/D_ICD_DIAGNOSES.csv` | 14,567 | ICD-9 dictionary used by `main.py`. Columns: `row_id`, `icd9_code`, `short_title`, `long_title`. |
-| `data/raw/DIAGNOSES_ICD.csv` | 1,761 | Demo diagnosis assignments for 100 `subject_id` values and 129 `hadm_id` values. Included with the dictionary; unused by the current pipeline. |
+| `data/raw/DIAGNOSES_ICD.csv` | 1,761 | Demo diagnosis assignments for 100 `subject_id` values and 129 `hadm_id` values. Joined to admissions on `hadm_id`. |
+| `data/raw/ADMISSIONS.csv` | 129 | Demo hospital admissions. The free-text `diagnosis` column is the input for `--source admissions`. |
+
+`ADMISSIONS.csv` was downloaded from [PhysioNet MIMIC-III Clinical Database Demo v1.4](https://physionet.org/files/mimiciii-demo/1.4/ADMISSIONS.csv). Its SHA-256 checksum, verified against the published [SHA256SUMS.txt](https://physionet.org/files/mimiciii-demo/1.4/SHA256SUMS.txt), is `487e0b87cc81472cc2eb9ee911b3493c39e15d32e8230cec559907060c009b1c`.
+
+The MIMIC-III demo data, including `ADMISSIONS.csv`, are distributed under the [Open Data Commons Open Database License v1.0](https://physionet.org/content/mimiciii-demo/view-license/1.4/) (ODbL).
+
+The same directory contains files from the [CMS 2018 ICD-9-CM to ICD-10-CM diagnosis GEMs](https://www.cms.gov/files/document/2018-i9-gem-txt.txt) (`2018_I9gem.txt`) and the [CMS 2018 ICD-10-CM code descriptions](https://www.cms.gov/Medicare/Coding/ICD10/Downloads/2018-ICD-10-Code-Descriptions.zip) (`icd10cm_codes_2018.txt`). CMS is a U.S. federal agency; these files are U.S. government publications. FY2018 applies to October 1, 2017 through September 30, 2018. Sources and checksums are recorded in [`data/raw/SOURCES.md`](data/raw/SOURCES.md).
+
+| File | SHA-256 |
+|---|---|
+| `data/raw/ADMISSIONS.csv` | `487e0b87cc81472cc2eb9ee911b3493c39e15d32e8230cec559907060c009b1c` |
+| `data/raw/DIAGNOSES_ICD.csv` | `74dc979906bc2172f0cf025271dcd44c7cd52506b297e4b36e63dd40dce923da` |
+| `data/raw/D_ICD_DIAGNOSES.csv` | `12c0b0b4b814557c018a630fff42521ed65c8b7491268e70f85cc246f0f27c9e` |
+| `data/raw/2018_I9gem.txt` | `44f4079c698efa2c0a8cc159f70075cf6cf23277fdd35ae3416b2bc516652ce3` |
+| `data/raw/icd10cm_codes_2018.txt` | `fc670bc1069e053e774e3a351876da101813c28e617f884b5b23af84622e4cf9` |
+
+The three MIMIC-III checksums match the published [PhysioNet SHA256SUMS.txt](https://physionet.org/files/mimiciii-demo/1.4/SHA256SUMS.txt).
 
 Chapter labels are assigned in `src/preprocess.py` from ICD-9 numeric ranges plus V-code and E-code prefixes. On this dictionary, every row received a chapter label (0 `Unknown`). The labeled set contains 19 chapters:
 
@@ -65,94 +250,15 @@ Chapter labels are assigned in `src/preprocess.py` from ICD-9 numeric ranges plu
 | Skin and Subcutaneous Tissue | 204 |
 | Diseases of the Blood | 123 |
 
-The MIMIC-III demo excludes free-text notes. Evaluation in this repository is therefore a dictionary-title retrieval task.
-
----
-
-## Results
-
-Metrics below are copied from the committed evaluation files in `results/`. Both runs used 2,914 held-out titles.
-
-| Model | Top-1 accuracy | Top-3 accuracy | Macro F1 | n |
-|-------|----------------|----------------|----------|--:|
-| MiniLM (`all-MiniLM-L6-v2`) | 0.4423 | 0.6935 | 0.4119 | 2,914 |
-| ClinicalBERT (`emilyalsentzer/Bio_ClinicalBERT`) | 0.4348 | 0.6496 | 0.3926 | 2,914 |
-
-Sources: `results/minilm_eval.json`, `results/clinicalbert_eval.json`.
-
-![MiniLM confusion matrix](results/minilm_confusion.png)
-
-![ClinicalBERT confusion matrix](results/clinicalbert_confusion.png)
-
-### Logged review examples
-
-`results/human_review_log.csv` contains 27 reviewed titles from a session on 2026-02-25. In that log, the model's top-1 chapter matched the gold label on 18/27 rows, and the recorded human chapter matched the gold label on 26/27 rows. Scores below are rounded to 3 decimal places, matching the CLI display.
-
-| Title | Gold chapter | Model top-1 | Score | Human choice |
-|-------|--------------|-------------|------:|--------------|
-| Chills (without fever) | Symptoms, Signs, Ill-defined Conditions | Symptoms, Signs, Ill-defined Conditions | 0.515 | rank 1 |
-| Malignant neoplasm of parietal lobe | Neoplasms | Neoplasms | 0.454 | rank 1 |
-| Bagassosis | Respiratory System | Congenital Anomalies | 0.260 | rank 3 (Respiratory System) |
-| Sickle-cell trait | Diseases of the Blood | Symptoms, Signs, Ill-defined Conditions | 0.291 | rank 2 (Diseases of the Blood) |
-| Personal history of malignant neoplasm of eye | Supplementary V Codes | Neoplasms | 0.483 | rank 2 (Supplementary V Codes) |
-| Endocrine disorder arising from mental factors | Mental Disorders | Endocrine, Nutritional, Metabolic, Immunity | 0.491 | rank 1 |
-
-### Scope notes from the code
-
-- `CHAPTER_DESCRIPTIONS` in `src/embedder.py` indexes 18 chapters. Gold labels include a 19th chapter, `Supplementary E Codes`, which has no prototype in that index. A MiniLM re-run of `python main.py --model minilm` reproduced the committed JSON metrics and reported Supplementary E Codes F1 = 0.00 on 258 held-out titles.
-- `main.py` evaluates chapter retrieval on dictionary titles and writes outputs under `results/`.
-- The committed review log is a 27-row sample. It is an audit trail for the CLI, separate from the 2,914-title held-out metrics.
+The MIMIC-III demo excludes free-text clinical notes. The default evaluation is a dictionary-title retrieval task; `--source admissions` evaluates the free-text admission diagnosis field.
 
 ---
 
 ## Design choices
 
-**Clinical negations.** `src/preprocess.py` keeps tokens such as `no`, `denies`, and `without`. The normalizer skips punctuation and whitespace and otherwise keeps lowercased tokens.
-
-**Chapter index.** Retrieval is scored against 18 chapter prototype texts. Using the dictionary titles themselves as the index would make each title retrieve its own description.
+**Clinical negations.** `src/preprocess.py` keeps tokens such as `no`, `denies`, and `without`. The dictionary normalizer skips punctuation and whitespace and otherwise keeps lowercased tokens.
 
 **Two embedding models.** MiniLM is the general sentence-transformers baseline. Bio_ClinicalBERT uses mean pooling over `emilyalsentzer/Bio_ClinicalBERT` hidden states, then L2 normalization.
-
----
-
-## Quick Start
-
-```bash
-git clone https://github.com/TLDDODO/icd9-mapper.git
-cd icd9-mapper
-
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
-```
-
-Confirm that the dictionary and demo diagnosis files are present:
-
-```
-data/raw/
-├── D_ICD_DIAGNOSES.csv
-└── DIAGNOSES_ICD.csv
-```
-
-```bash
-# Full run: MiniLM and ClinicalBERT
-python main.py
-
-# MiniLM only
-python main.py --model minilm
-
-# ClinicalBERT only
-python main.py --model clinicalbert
-
-# Evaluation, then an interactive review session
-python main.py --model minilm --review
-```
-
-`--review` uses MiniLM predictions when MiniLM is run; otherwise it uses ClinicalBERT. The CLI accepts `1` / `2` / `3` to select a predicted chapter, `s` to skip, and `q` to quit. Each completed decision is appended to `results/human_review_log.csv`.
-
-The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `emilyalsentzer/Bio_ClinicalBERT`.
 
 ---
 
@@ -160,21 +266,22 @@ The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `
 
 | Path | Description |
 |------|-------------|
-| `main.py` | CLI entry point: load dictionary, preprocess, split, retrieve, evaluate, optional review |
-| `src/preprocess.py` | Text cleaning, spaCy normalization, ICD-9 chapter labels |
-| `src/embedder.py` | MiniLM and Bio_ClinicalBERT encoders; 18-chapter prototype index |
+| `main.py` | CLI entry point for single predictions, admissions evaluation, and dictionary evaluation |
+| `src/admissions.py` | Admission data loading, preprocessing, code index, and admissions evaluation |
+| `src/predict.py` | Single-diagnosis prediction and confidence routing |
+| `src/clinical_abbreviations.py` | General clinical abbreviations |
+| `src/non_diagnosis_terms.py` | Non-diagnosis workflow terms removed before retrieval |
+| `src/icd10_crosswalk.py` | CMS ICD-9-CM to ICD-10-CM lookup |
+| `src/preprocess.py` | Dictionary text cleaning, spaCy normalization, ICD-9 chapter labels |
+| `src/embedder.py` | MiniLM and Bio_ClinicalBERT encoders; chapter prototype index |
 | `src/retriever.py` | Cosine-similarity top-k retrieval |
-| `src/evaluator.py` | Top-1 / top-3 accuracy, macro F1, classification report, confusion matrix |
-| `src/human_review.py` | CLI review session and CSV audit log |
-| `data/raw/D_ICD_DIAGNOSES.csv` | MIMIC-III demo ICD-9 diagnosis dictionary |
-| `data/raw/DIAGNOSES_ICD.csv` | MIMIC-III demo diagnosis assignments |
-| `results/minilm_eval.json` | Saved MiniLM metrics |
-| `results/clinicalbert_eval.json` | Saved ClinicalBERT metrics |
-| `results/minilm_confusion.png` | MiniLM confusion matrix |
-| `results/clinicalbert_confusion.png` | ClinicalBERT confusion matrix |
-| `results/human_review_log.csv` | Logged HITL decisions |
+| `src/evaluator.py` | Top-1 / Top-3 accuracy, macro F1, classification report, confusion matrix |
+| `src/human_review.py` | Dictionary CLI review session and CSV audit log |
+| `scripts/` | Fixed-guess baseline, local blind review page, and review scoring |
+| `tests/` | Unit and integration tests |
+| `data/raw/` | MIMIC-III demo data, CMS crosswalk files, and `SOURCES.md` |
+| `results/` | Saved evaluation metrics, predictions, review annotations, and confusion matrices |
 | `requirements.txt` | Python dependencies |
-| `.gitignore` | Python, virtualenv, and OS junk ignore rules |
 | `LICENSE` | MIT License |
 
 ---
@@ -182,15 +289,13 @@ The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `
 ## Reproducibility
 
 - Split: `train_test_split(..., test_size=0.2, random_state=42, stratify=chapter)` → 11,653 train / 2,914 test titles.
-- Evaluation text: spaCy-normalized `long_title` (`norm_text`).
+- Dictionary evaluation text: spaCy-normalized `long_title` (`norm_text`).
 - Retrieval: L2-normalized embeddings; cosine similarity equals the dot product.
 - ClinicalBERT encoding: mean pooling, `max_length=128`, batch size 32.
 - ClinicalBERT loading converts the published `pytorch_model.bin` checkpoint to `model.safetensors` in the local Hugging Face cache, then loads that file. This keeps the original Bio_ClinicalBERT weights usable on current PyTorch.
 - MiniLM encoding: `sentence-transformers` with `normalize_embeddings=True`.
-- Metrics in `results/*_eval.json` are rounded to 4 decimal places by `src/evaluator.py`.
-- Re-running `python main.py` regenerates the JSON files and confusion-matrix PNGs in `results/`.
-- A MiniLM re-run during repository hygiene checks reproduced `top1_accuracy=0.4423`, `top3_accuracy=0.6935`, `macro_f1=0.4119`, and `n_samples=2914`.
-- A ClinicalBERT re-run on current library versions completed with `top1_accuracy=0.4345`, `top3_accuracy=0.6517`, `macro_f1=0.3911`, and `n_samples=2914`. The committed `results/clinicalbert_eval.json` remains the reported ClinicalBERT result.
+- Dictionary metrics in `results/*_eval.json` are rounded to 4 decimal places by `src/evaluator.py`.
+- Re-running `python main.py` regenerates the dictionary JSON files and confusion-matrix PNGs in `results/`.
 
 Data citation: Johnson, A., Pollard, T., & Mark, R. (2019). MIMIC-III Clinical Database Demo (version 1.4). PhysioNet. https://doi.org/10.13026/C2HM2Q
 
@@ -198,4 +303,4 @@ Data citation: Johnson, A., Pollard, T., & Mark, R. (2019). MIMIC-III Clinical D
 
 ## License
 
-Code in this repository is released under the [MIT License](LICENSE). The MIMIC-III demo tables remain subject to the PhysioNet MIMIC-III demo terms.
+Code in this repository is released under the [MIT License](LICENSE). The MIMIC-III demo tables remain subject to the [Open Data Commons Open Database License v1.0](https://physionet.org/content/mimiciii-demo/view-license/1.4/). The CMS crosswalk and code description files are U.S. government publications; see [`data/raw/SOURCES.md`](data/raw/SOURCES.md).

@@ -1,0 +1,130 @@
+{
+  "n_samples": 129,
+  "note": "Frequencies are computed on the same 129 admissions. The reported 118/129 any-code hits use the five most frequent categories across all admission codes; the reported 52/129 primary-code hits use the five most frequent primary-diagnosis categories. These are two different fixed sets.",
+  "variants": {
+    "prefix_by_admissions_frequency": {
+      "top_codes": [
+        {
+          "code": "427",
+          "frequency": 61,
+          "title": "Cardiac dysrhythmias"
+        },
+        {
+          "code": "276",
+          "frequency": 59,
+          "title": "Disorders of fluid, electrolyte, and acid-base balance"
+        },
+        {
+          "code": "401",
+          "frequency": 55,
+          "title": "Essential hypertension"
+        },
+        {
+          "code": "584",
+          "frequency": 51,
+          "title": "Acute kidney failure"
+        },
+        {
+          "code": "250",
+          "frequency": 48,
+          "title": "Diabetes mellitus"
+        }
+      ],
+      "any_code_hits": 118,
+      "primary_code_hits": 3
+    },
+    "prefix_by_primary_frequency": {
+      "top_codes": [
+        {
+          "code": "038",
+          "frequency": 23,
+          "title": "Septicemia"
+        },
+        {
+          "code": "410",
+          "frequency": 8,
+          "title": "Acute myocardial infarction"
+        },
+        {
+          "code": "428",
+          "frequency": 8,
+          "title": "Heart failure"
+        },
+        {
+          "code": "518",
+          "frequency": 7,
+          "title": "Other diseases of lung"
+        },
+        {
+          "code": "486",
+          "frequency": 6,
+          "title": "Pneumonia, organism unspecified"
+        }
+      ],
+      "any_code_hits": 94,
+      "primary_code_hits": 52
+    },
+    "exact_by_admissions_frequency": {
+      "top_codes": [
+        {
+          "code": "4019",
+          "frequency": 53,
+          "title": "Unspecified essential hypertension"
+        },
+        {
+          "code": "42731",
+          "frequency": 48,
+          "title": "Atrial fibrillation"
+        },
+        {
+          "code": "5849",
+          "frequency": 45,
+          "title": "Acute kidney failure, unspecified"
+        },
+        {
+          "code": "4280",
+          "frequency": 39,
+          "title": "Congestive heart failure, unspecified"
+        },
+        {
+          "code": "25000",
+          "frequency": 31,
+          "title": "Diabetes mellitus without mention of complication, type II or unspecified type, not stated as uncontrolled"
+        }
+      ],
+      "any_code_hits": 106,
+      "primary_code_hits": 5
+    },
+    "exact_by_primary_frequency": {
+      "top_codes": [
+        {
+          "code": "0389",
+          "frequency": 15,
+          "title": "Unspecified septicemia"
+        },
+        {
+          "code": "486",
+          "frequency": 6,
+          "title": "Pneumonia, organism unspecified"
+        },
+        {
+          "code": "51881",
+          "frequency": 6,
+          "title": "Acute respiratory failure"
+        },
+        {
+          "code": "41071",
+          "frequency": 5,
+          "title": "Subendocardial infarction, initial episode of care"
+        },
+        {
+          "code": "4280",
+          "frequency": 4,
+          "title": "Congestive heart failure, unspecified"
+        }
+      ],
+      "any_code_hits": 86,
+      "primary_code_hits": 36
+    }
+  }
+}

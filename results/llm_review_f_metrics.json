@@ -1,0 +1,314 @@
+{
+  "annotations_file": "llm_review_annotations.csv",
+  "predictions_file": "minilm_admissions_after_ab_predictions.json",
+  "denominator": 95,
+  "total_unique_items": 95,
+  "reviewed_unique_items": 95,
+  "unreviewed_unique_items": 0,
+  "reviewed_admissions": 129,
+  "complete": true,
+  "definitions": {
+    "confidence": "Score of the model's first candidate.",
+    "subset_size": "Fraction of reviewed items, rounded to nearest integer (half up). Ties retain first-appearance order.",
+    "weighted_selection": "Highest-scoring whole items accumulated until the admission-weighted target is reached."
+  },
+  "top1_acceptance": {
+    "unique": {
+      "hits": 43,
+      "n": 95,
+      "rate": 0.45263157894736844
+    },
+    "admission_weighted": {
+      "hits": 66,
+      "n": 129,
+      "rate": 0.5116279069767442
+    }
+  },
+  "top5_acceptance": {
+    "unique": {
+      "hits": 70,
+      "n": 95,
+      "rate": 0.7368421052631579
+    },
+    "admission_weighted": {
+      "hits": 102,
+      "n": 129,
+      "rate": 0.7906976744186046
+    }
+  },
+  "confidence": {
+    "25": {
+      "cutoff": 0.9229274392127991,
+      "highest": {
+        "unique": {
+          "hits": 22,
+          "n": 24,
+          "rate": 0.9166666666666666
+        },
+        "admission_weighted": {
+          "hits": 39,
+          "n": 41,
+          "rate": 0.9512195121951219
+        }
+      },
+      "remaining": {
+        "unique": {
+          "hits": 21,
+          "n": 71,
+          "rate": 0.29577464788732394
+        },
+        "admission_weighted": {
+          "hits": 27,
+          "n": 88,
+          "rate": 0.3068181818181818
+        }
+      },
+      "tie_at_cutoff": false,
+      "weighted_selection": {
+        "cutoff": 0.9434261918067932,
+        "highest": {
+          "hits": 32,
+          "n": 32,
+          "rate": 1.0
+        },
+        "remaining": {
+          "hits": 34,
+          "n": 97,
+          "rate": 0.35051546391752575
+        }
+      }
+    },
+    "50": {
+      "cutoff": 0.8004100322723389,
+      "highest": {
+        "unique": {
+          "hits": 31,
+          "n": 48,
+          "rate": 0.6458333333333334
+        },
+        "admission_weighted": {
+          "hits": 52,
+          "n": 76,
+          "rate": 0.6842105263157895
+        }
+      },
+      "remaining": {
+        "unique": {
+          "hits": 12,
+          "n": 47,
+          "rate": 0.2553191489361702
+        },
+        "admission_weighted": {
+          "hits": 14,
+          "n": 53,
+          "rate": 0.2641509433962264
+        }
+      },
+      "tie_at_cutoff": true,
+      "weighted_selection": {
+        "cutoff": 0.8379256129264832,
+        "highest": {
+          "hits": 48,
+          "n": 65,
+          "rate": 0.7384615384615385
+        },
+        "remaining": {
+          "hits": 18,
+          "n": 64,
+          "rate": 0.28125
+        }
+      }
+    },
+    "75": {
+      "cutoff": 0.7010998725891113,
+      "highest": {
+        "unique": {
+          "hits": 35,
+          "n": 71,
+          "rate": 0.49295774647887325
+        },
+        "admission_weighted": {
+          "hits": 56,
+          "n": 101,
+          "rate": 0.5544554455445545
+        }
+      },
+      "remaining": {
+        "unique": {
+          "hits": 8,
+          "n": 24,
+          "rate": 0.3333333333333333
+        },
+        "admission_weighted": {
+          "hits": 10,
+          "n": 28,
+          "rate": 0.35714285714285715
+        }
+      },
+      "tie_at_cutoff": false,
+      "weighted_selection": {
+        "cutoff": 0.7240476012229919,
+        "highest": {
+          "hits": 55,
+          "n": 97,
+          "rate": 0.5670103092783505
+        },
+        "remaining": {
+          "hits": 11,
+          "n": 32,
+          "rate": 0.34375
+        }
+      }
+    }
+  },
+  "highest_scoring_rejected_top1": [
+    {
+      "item_id": "item_020",
+      "raw_diagnosis": "CHEST PAIN/ CATH",
+      "top1_code": "78659",
+      "top1_title": "Other chest pain",
+      "top1_score": 0.9229274392127991,
+      "selected_codes": [
+        {
+          "code": "78650",
+          "title": "Chest pain, unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_073",
+      "raw_diagnosis": "CHEST PAIN",
+      "top1_code": "78659",
+      "top1_title": "Other chest pain",
+      "top1_score": 0.9229274392127991,
+      "selected_codes": [
+        {
+          "code": "78650",
+          "title": "Chest pain, unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_003",
+      "raw_diagnosis": "HUMERAL FRACTURE",
+      "top1_code": "73311",
+      "top1_title": "Pathologic fracture of humerus",
+      "top1_score": 0.9176040291786194,
+      "selected_codes": [
+        {
+          "code": "81220",
+          "title": "Closed fracture of unspecified part of humerus"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_062",
+      "raw_diagnosis": "ABDOMINAL PAIN",
+      "top1_code": "78907",
+      "top1_title": "Abdominal pain, generalized",
+      "top1_score": 0.8941060900688171,
+      "selected_codes": [
+        {
+          "code": "78900",
+          "title": "Abdominal pain, unspecified site"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_038",
+      "raw_diagnosis": "CHRONIC MYELOGENOUS LEUKEMIA;TRANSFUSION REACTION",
+      "top1_code": "20511",
+      "top1_title": "Chronic myeloid leukemia, in remission",
+      "top1_score": 0.887153685092926,
+      "selected_codes": [
+        {
+          "code": "20510",
+          "title": "Chronic myeloid leukemia, without mention of having achieved remission"
+        },
+        {
+          "code": "99980",
+          "title": "Transfusion reaction, unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_088",
+      "raw_diagnosis": "ACUTE PULMONARY EMBOLISM",
+      "top1_code": "4162",
+      "top1_title": "Chronic pulmonary embolism",
+      "top1_score": 0.8760076761245728,
+      "selected_codes": [
+        {
+          "code": "41519",
+          "title": "Other pulmonary embolism and infarction"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_050",
+      "raw_diagnosis": "PNEUMONIA",
+      "top1_code": "4829",
+      "top1_title": "Bacterial pneumonia, unspecified",
+      "top1_score": 0.854764997959137,
+      "selected_codes": [
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_076",
+      "raw_diagnosis": "PNEUMONIA/HYPOGLCEMIA/SYNCOPE",
+      "top1_code": "4829",
+      "top1_title": "Bacterial pneumonia, unspecified",
+      "top1_score": 0.854764997959137,
+      "selected_codes": [
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        },
+        {
+          "code": "2512",
+          "title": "Hypoglycemia, unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_089",
+      "raw_diagnosis": "PNEUMONIA;TELEMETRY",
+      "top1_code": "4829",
+      "top1_title": "Bacterial pneumonia, unspecified",
+      "top1_score": 0.854764997959137,
+      "selected_codes": [
+        {
+          "code": "486",
+          "title": "Pneumonia, organism unspecified"
+        }
+      ],
+      "none_correct": false
+    },
+    {
+      "item_id": "item_021",
+      "raw_diagnosis": "SUBDURAL HEMATOMA/S/P FALL",
+      "top1_code": "4321",
+      "top1_title": "Subdural hemorrhage",
+      "top1_score": 0.8379256129264832,
+      "selected_codes": [
+        {
+          "code": "E8889",
+          "title": "Unspecified fall"
+        }
+      ],
+      "none_correct": false
+    }
+  ]
+}
