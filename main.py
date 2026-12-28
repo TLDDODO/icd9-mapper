@@ -182,6 +182,26 @@ if __name__ == "__main__":
         default="after_nondiag",
         help="Suffix for admissions result files (default: after_nondiag)"
     )
+    parser.add_argument(
+        "--use-llm",
+        action="store_true",
+        help="Enable Step 2 LLM layer (rewrite + 20-candidate retrieval + constrained select + verify)"
+    )
+    parser.add_argument(
+        "--llm-base-url",
+        default=None,
+        help="OpenAI-compatible API base URL (default: https://api.deepseek.com/v1)"
+    )
+    parser.add_argument(
+        "--llm-model",
+        default=None,
+        help="LLM model name (default: deepseek-chat)"
+    )
+    parser.add_argument(
+        "--llm-api-key-env",
+        default=None,
+        help="Environment variable holding the LLM API key (default: DEEPSEEK_API_KEY)"
+    )
     args = parser.parse_args()
 
     if args.predict is not None:
@@ -192,14 +212,22 @@ if __name__ == "__main__":
         from predict import DEFAULT_THRESHOLD, predict, print_prediction
         threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
         try:
-            result = predict(args.predict, model=args.model or "minilm", threshold=threshold)
+            result = predict(
+                args.predict,
+                model=args.model or "minilm",
+                threshold=threshold,
+                use_llm=args.use_llm,
+                llm_base_url=args.llm_base_url,
+                llm_model=args.llm_model,
+                llm_api_key_env=args.llm_api_key_env,
+            )
         except ValueError as exc:
             parser.error(str(exc))
         print_prediction(result, as_json=args.json)
         sys.exit(0)
 
-    if args.threshold is not None or args.json:
-        parser.error("--threshold and --json require --predict")
+    if args.threshold is not None or args.json or args.use_llm or args.llm_base_url or args.llm_model or args.llm_api_key_env:
+        parser.error("--threshold, --json, and --use-llm/--llm-* require --predict")
 
     if args.model is None:
         args.model = "minilm" if args.source == "admissions" else "both"

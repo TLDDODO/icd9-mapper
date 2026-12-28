@@ -2,6 +2,8 @@
 
 An AI medical-coding assistant that turns free-text admission diagnoses into suggested ICD-9 codes and routes low-confidence cases to a human reviewer.
 
+With the LLM layer, the first code is correct for 80% of 95 admission diagnoses, up from 45% with embeddings alone (LLM-judged).
+
 Predictions are labeled **high confidence** or **needs review**. A human reviewer must confirm the suggested codes in both tiers.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -9,30 +11,26 @@ Predictions are labeled **high confidence** or **needs review**. A human reviewe
 
 ## Example
 
-Actual output with the default MiniLM code index and default threshold of 0.92:
+Actual output of the optional Step 2 LLM layer for `SEPSIS;PNEUMONIA;TELEMETRY`, formatted as the CLI prints it from the saved run in [`results/llm_admissions_95_run.json`](results/llm_admissions_95_run.json). The non-diagnosis term `TELEMETRY` was stripped, so the rewritten diagnoses are only sepsis and pneumonia. The selected codes are `99591` Sepsis and `486` Pneumonia, organism unspecified, with the verbatim quotes `"SEPSIS"` and `"PNEUMONIA"`. The ICD-10-CM lines are the official CMS 2018 GEMs crosswalk for those ICD-9 codes.
+
+The saved run requested `deepseek-chat`. The API reported the model name as `deepseek-flash`, which is the name printed below. A later live call can change the rationale wording.
 
 ```console
-$ python main.py --predict "STROKE/TIA"
-Input: STROKE/TIA
-Model: minilm (code index)
-Preprocessed sub-diagnoses: ["stroke", "transient ischemic attack"]
-1. 43411 | Cerebral embolism with cerebral infarction | Circulatory System | score=0.5507
-   ICD-10-CM: I63.40 Cerebral infarction due to embolism of unspecified cerebral artery [approximate=true]
-2. 4359 | Unspecified transient cerebral ischemia | Circulatory System | score=0.6318
-   ICD-10-CM: G45.9 Transient cerebral ischemic attack, unspecified [approximate=true]
-   ICD-10-CM: I67.848 Other cerebrovascular vasospasm and vasoconstriction [approximate=true]
-3. 3485 | Cerebral edema | Nervous System and Sense Organs | score=0.5432
-   ICD-10-CM: G93.6 Cerebral edema [approximate=true]
-4. 4358 | Other specified transient cerebral ischemias | Circulatory System | score=0.5886
-   ICD-10-CM: G45.1 Carotid artery syndrome (hemispheric) [approximate=true]
-   ICD-10-CM: G45.8 Other transient cerebral ischemic attacks and related syndromes [approximate=true]
-5. 43410 | Cerebral embolism without mention of cerebral infarction | Circulatory System | score=0.5300
-   ICD-10-CM: I66.09 Occlusion and stenosis of unspecified middle cerebral artery [approximate=true]
-   ICD-10-CM: I66.19 Occlusion and stenosis of unspecified anterior cerebral artery [approximate=true]
-   ICD-10-CM: I66.29 Occlusion and stenosis of unspecified posterior cerebral artery [approximate=true]
-   ICD-10-CM: I66.9 Occlusion and stenosis of unspecified cerebral artery [approximate=true]
+$ python main.py --predict "SEPSIS;PNEUMONIA;TELEMETRY" --use-llm
+Input: SEPSIS;PNEUMONIA;TELEMETRY
+Model: minilm (code index) + LLM (deepseek-flash)
+Rewritten diagnoses: ["sepsis", "pneumonia"]
+1. 99591 | Sepsis | Injury and Poisoning
+   quote: "SEPSIS"
+   rationale: Sepsis is explicitly stated as the first admission diagnosis.
+   ICD-10-CM: A41.9 Sepsis, unspecified organism [approximate=true]
+2. 486 | Pneumonia, organism unspecified | Respiratory System
+   quote: "PNEUMONIA"
+   rationale: Pneumonia is stated without organism specification, matching unspecified pneumonia.
+   ICD-10-CM: J18.9 Pneumonia, unspecified organism [approximate=true]
+verified: True
 ICD-10-CM codes and names come from the official CMS 2018 GEMs crosswalk, not direct model predictions.
-routing: needs review
+routing: high confidence
 Human confirmation is required for both high confidence and needs review predictions.
 ```
 
@@ -52,6 +50,9 @@ python -m spacy download en_core_web_sm
 python main.py --predict "SEPSIS"
 python main.py --predict "SEPSIS" --model clinicalbert --threshold 0.95
 python main.py --predict "SEPSIS" --json
+
+# Optional Step 2 LLM layer (off by default)
+python main.py --predict "SEPSIS;PNEUMONIA;TELEMETRY" --use-llm
 
 # Admission diagnoses: code-level index and chapter-prototype comparison
 python main.py --source admissions
@@ -77,6 +78,31 @@ The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `
 - **Code index.** The default MiniLM index contains all 14,567 `long_title` entries from `D_ICD_DIAGNOSES.csv` and is cached in `data/cache/`. ClinicalBERT can also be used. Each sub-diagnosis is retrieved separately, and up to five ICD-9 codes are returned, with chapters derived from the codes.
 - **Merging.** When a text contains several diagnoses, candidates are taken from each diagnosis in turn and deduplicated. Personal history and family history V codes are moved behind other candidates unless the input mentions history.
 - **Routing.** A prediction is labeled `high confidence` when the score of its first candidate is at least 0.92, and `needs review` otherwise. Change the threshold with `--threshold`. A human reviewer confirms both tiers.
+
+### Optional LLM layer
+
+The Step 2 LLM layer is off by default. Enable it for a single prediction with `--use-llm`. It rewrites the admission text, retrieves up to 20 ICD-9 candidates from the code index, asks the model to select codes only from that list, then checks the selection automatically.
+
+- `--llm-base-url` sets an OpenAI-compatible API base URL. The default is `https://api.deepseek.com/v1`. A local Ollama server can be used with a URL such as `http://localhost:11434/v1`.
+- `--llm-model` sets the model name. The default is `deepseek-chat`.
+- `--llm-api-key-env` names the environment variable that holds the API key. The default is `DEEPSEEK_API_KEY`.
+
+Using an external API sends the input text to that service. API keys are read only from environment variables and must never be committed. A local URL (`localhost` or `127.0.0.1`) may omit the key.
+
+Automatic verification requires every selected code to be one of the retrieved candidates, with no duplicates, and requires each quote to appear verbatim in the raw input. A prediction is labeled `high confidence` only when verification passes, at least one code is selected, and the first selected code matches the vector retrieval top-1 code. Otherwise it is labeled `needs review`. A human reviewer still confirms both tiers.
+
+| | Embeddings only | With the LLM |
+|---|---|---|
+| First code correct | 43/95 (45.3%) | 76/95 (80.0%) |
+| Labeled high confidence | 24/95 | 45/95 |
+| First code correct within high confidence | 22/24 (91.7%) | 41/45 (91.1%) |
+
+Both columns were judged by the same LLM reviewer with the same rubric. The LLM layer corrected 33 first codes and broke none.
+
+```bash
+# Rebuild the blind review page from the saved run
+python scripts/generate_blind_review.py
+```
 
 ### ICD-10-CM crosswalk
 
@@ -269,6 +295,7 @@ The MIMIC-III demo excludes free-text clinical notes. The default evaluation is 
 | `main.py` | CLI entry point for single predictions, admissions evaluation, and dictionary evaluation |
 | `src/admissions.py` | Admission data loading, preprocessing, code index, and admissions evaluation |
 | `src/predict.py` | Single-diagnosis prediction and confidence routing |
+| `src/llm_layer.py` | Optional Step 2 LLM rewrite, constrained selection, verification, and routing |
 | `src/clinical_abbreviations.py` | General clinical abbreviations |
 | `src/non_diagnosis_terms.py` | Non-diagnosis workflow terms removed before retrieval |
 | `src/icd10_crosswalk.py` | CMS ICD-9-CM to ICD-10-CM lookup |
@@ -277,10 +304,10 @@ The MIMIC-III demo excludes free-text clinical notes. The default evaluation is 
 | `src/retriever.py` | Cosine-similarity top-k retrieval |
 | `src/evaluator.py` | Top-1 / Top-3 accuracy, macro F1, classification report, confusion matrix |
 | `src/human_review.py` | Dictionary CLI review session and CSV audit log |
-| `scripts/` | Fixed-guess baseline, local blind review page, and review scoring |
+| `scripts/` | Fixed-guess baseline, local blind review pages, Step 2 LLM admissions run, and review scoring |
 | `tests/` | Unit and integration tests |
 | `data/raw/` | MIMIC-III demo data, CMS crosswalk files, and `SOURCES.md` |
-| `results/` | Saved evaluation metrics, predictions, review annotations, and confusion matrices |
+| `results/` | Saved evaluation metrics, predictions, review annotations, confusion matrices, the Step 2 LLM run, and `llm_layer_review.html` |
 | `requirements.txt` | Python dependencies |
 | `LICENSE` | MIT License |
 
