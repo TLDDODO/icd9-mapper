@@ -16,7 +16,7 @@ DEFAULT_KEY = ROOT / "results/llm_blind_review_key.json"
 DEFAULT_SEED = "icd9-llm-blind-review-v1"
 NO_CODE_SENTINEL = "NO_SUITABLE_CODE"
 
-HTML_TEMPLATE = """<!doctype html>
+HTML_TEMPLATE = r"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">

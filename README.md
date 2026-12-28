@@ -2,6 +2,8 @@
 
 An AI medical-coding assistant that turns free-text admission diagnoses into suggested ICD-9 codes and routes low-confidence cases to a human reviewer.
 
+With the LLM layer, the first code is correct for 80% of 95 admission diagnoses, up from 45% with embeddings alone (LLM-judged).
+
 Predictions are labeled **high confidence** or **needs review**. A human reviewer must confirm the suggested codes in both tiers.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -89,7 +91,13 @@ Using an external API sends the input text to that service. API keys are read on
 
 Automatic verification requires every selected code to be one of the retrieved candidates, with no duplicates, and requires each quote to appear verbatim in the raw input. A prediction is labeled `high confidence` only when verification passes, at least one code is selected, and the first selected code matches the vector retrieval top-1 code. Otherwise it is labeled `needs review`. A human reviewer still confirms both tiers.
 
-The saved 95-text run and the blind review page are in [`results/llm_admissions_95_run.json`](results/llm_admissions_95_run.json) and [`results/llm_layer_review.html`](results/llm_layer_review.html). That page has not been scored, so this README does not report an accuracy number for the LLM layer. The admission-text numbers below are the earlier baseline.
+| | Embeddings only | With the LLM |
+|---|---|---|
+| First code correct | 43/95 (45.3%) | 76/95 (80.0%) |
+| Labeled high confidence | 24/95 | 45/95 |
+| First code correct within high confidence | 22/24 (91.7%) | 41/45 (91.1%) |
+
+Both columns were judged by the same LLM reviewer with the same rubric. The LLM layer corrected 33 first codes and broke none.
 
 ```bash
 # Rebuild the blind review page from the saved run

@@ -6,10 +6,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 import statistics
 import sys
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -52,24 +50,6 @@ def load_95_admissions(csv_path: Path) -> list[dict]:
     return items
 
 
-def fetch_deepseek_balance(base_url: str, api_key_env: str) -> dict | None:
-    if "deepseek.com" not in (base_url or "").lower():
-        return None
-    key = os.environ.get(api_key_env, "").strip()
-    if not key:
-        return None
-    req = urllib.request.Request(
-        "https://api.deepseek.com/user/balance",
-        headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
-        method="GET",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except Exception:
-        return None
-
-
 def main():
     parser = argparse.ArgumentParser(description="Run Step 2 LLM layer on the 95 admission texts.")
     parser.add_argument("--input", type=Path, default=DEFAULT_ANNOTATIONS)
@@ -82,8 +62,6 @@ def main():
 
     items = load_95_admissions(args.input)
     print(f"[Run] Loaded {len(items)} deduplicated admission texts from {args.input}")
-
-    balance_before = fetch_deepseek_balance(args.base_url, args.api_key_env)
 
     dictionary = load_dictionary(ROOT / "data/raw/D_ICD_DIAGNOSES.csv")
     titles = dict(zip(dictionary["icd9_code"], dictionary["long_title"]))
@@ -128,7 +106,6 @@ def main():
             )
 
     finished_at = datetime.now(SGT).isoformat(timespec="seconds")
-    balance_after = fetch_deepseek_balance(args.base_url, args.api_key_env)
 
     total_prompt = sum(r["usage"]["prompt_tokens"] for r in records)
     total_completion = sum(r["usage"]["completion_tokens"] for r in records)
@@ -178,8 +155,6 @@ def main():
             "median": round(statistics.median(latencies), 2) if latencies else 0.0,
             "total": round(sum(latencies), 2),
         },
-        "balance_before": balance_before,
-        "balance_after": balance_after,
     }
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
