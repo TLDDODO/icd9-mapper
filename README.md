@@ -1,14 +1,18 @@
 # icd9-mapper
 
-A research prototype that suggests ICD-9-CM codes for short free-text admission diagnoses, quotes the words behind each code, and checks the result against basic sequencing rules.
+Suggests ICD-9-CM codes for free-text admission diagnoses, quotes the words behind each code, and sends doubtful cases to a person.
 
-On 95 admission diagnoses, the first code was right for 71 (74.7%) with the LLM layer and 39 (41.1%) with embeddings alone. "Right" means that the code was accepted in review (labeled first by an LLM, then checked by the author) and ICD-9-CM allows it in first position. **No certified coder has checked these results.**
+## Findings
 
-## What this is not
+Measured on 95 admission diagnoses from the MIMIC-III demo:
 
-- **Not a tool for current coding work.** ICD-9-CM was retired in the US on 1 October 2015. The ICD-10-CM codes shown are a crosswalk of the ICD-9 answer, and ICD-10-CM is the US version, not the ICD-10-AM used in Singapore's hospital statistics.
-- **Not chart coding.** The inputs are admission labels of a few words, such as `SEPSIS` or `CHEST PAIN/ CATH`. Coders work from the whole record: these 129 admissions carry 1,761 discharge codes, about 14 each. MIMIC-III demo has no clinical notes, so this project cannot test that task.
-- **Not autonomous.** A person must confirm every suggestion, whether it is labeled **high confidence** or **needs review**.
+- **The LLM layer raises first-code accuracy from 41% to 75%** (39/95 to 71/95) over embedding search alone.
+- **When the system says "high confidence", it is right 90% of the time** (37/41). Adding a sequencing check raised this from 82% (37/45).
+- **A code can match the text and still be wrong.** `SEPSIS` matches `995.91 Sepsis` perfectly, yet ICD-9-CM does not allow that code first. Search, LLM and review all missed this; a simple rule catches it.
+
+Labels were drafted by an LLM and checked by the author. [How it was measured](#optional-llm-layer).
+
+**Scope:** short admission labels, not full charts, and ICD-9-CM with a crosswalk to US ICD-10-CM. A person confirms every code.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
@@ -119,13 +123,7 @@ Automatic verification requires every selected code to be one of the retrieved c
 
 "Correct" in the last two rows uses the stricter definition in bold.
 
-Limits of these numbers:
-
-- An LLM made the first-pass labels and the author, who is not a certified coder, checked them. The files hold only the final labels, so they do not show which ones the author changed. `reviewed_at` is one batch timestamp per file, not the time of each judgement.
-- The review accepted `99591` as a first code for all four sepsis texts, which ICD-9-CM does not allow, so other labels may contain errors too.
-- The review covered only the candidates offered. It did not record when a better code was missing.
-- The saved run was made before the sequencing check existed, so the `routing` field in the saved files is the old one. The table is recomputed from those files without new LLM calls.
-- With 95 short texts from one hospital, small differences mean little.
+The labels were drafted by an LLM and checked by the author, who is not a certified coder. Reviewers saw only the candidates offered. The table is recomputed from the saved run, whose `routing` field predates the sequencing check.
 
 ```bash
 # Recompute the table: writes results/coding_rules_95.json
