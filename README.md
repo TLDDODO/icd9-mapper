@@ -1,17 +1,23 @@
 # icd9-mapper
 
-An AI medical-coding assistant that turns free-text admission diagnoses into suggested ICD-9 codes and routes low-confidence cases to a human reviewer.
+A research prototype that suggests ICD-9-CM codes for short free-text admission diagnoses, quotes the words behind each code, and checks the result against basic sequencing rules.
 
-With the LLM layer, the first code is correct for 80% of 95 admission diagnoses, up from 45% with embeddings alone (LLM-judged).
+On 95 admission diagnoses, the first code was right for 71 (74.7%) with the LLM layer and 39 (41.1%) with embeddings alone. "Right" means that an LLM reviewer accepted the code and ICD-9-CM allows it in first position. **No certified coder has checked these results.**
 
-Predictions are labeled **high confidence** or **needs review**. A human reviewer must confirm the suggested codes in both tiers.
+## What this is not
+
+- **Not a tool for current coding work.** ICD-9-CM was retired in the US on 1 October 2015. The ICD-10-CM codes shown are a crosswalk of the ICD-9 answer, and ICD-10-CM is the US version, not the ICD-10-AM used in Singapore's hospital statistics.
+- **Not chart coding.** The inputs are admission labels of a few words, such as `SEPSIS` or `CHEST PAIN/ CATH`. Coders work from the whole record: these 129 admissions carry 1,761 discharge codes, about 14 each. MIMIC-III demo has no clinical notes, so this project cannot test that task.
+- **Not autonomous.** A person must confirm every suggestion, whether it is labeled **high confidence** or **needs review**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 
 ## Example
 
-Actual output of the optional Step 2 LLM layer for `SEPSIS;PNEUMONIA;TELEMETRY`, formatted as the CLI prints it from the saved run in [`results/llm_admissions_95_run.json`](results/llm_admissions_95_run.json). The non-diagnosis term `TELEMETRY` was stripped, so the rewritten diagnoses are only sepsis and pneumonia. The selected codes are `99591` Sepsis and `486` Pneumonia, organism unspecified, with the verbatim quotes `"SEPSIS"` and `"PNEUMONIA"`. The ICD-10-CM lines are the official CMS 2018 GEMs crosswalk for those ICD-9 codes.
+Actual output of the optional Step 2 LLM layer for `SEPSIS;PNEUMONIA;TELEMETRY`, formatted as the CLI prints it from the saved run in [`results/llm_admissions_95_run.json`](results/llm_admissions_95_run.json), with the sequencing check applied. The non-diagnosis term `TELEMETRY` was stripped, so the rewritten diagnoses are only sepsis and pneumonia. The selected codes are `99591` Sepsis and `486` Pneumonia, organism unspecified, with the verbatim quotes `"SEPSIS"` and `"PNEUMONIA"`. The ICD-10-CM lines are the official CMS 2018 GEMs crosswalk for those ICD-9 codes.
+
+Both titles match the text, but the answer is still wrong as a code list: ICD-9-CM requires the systemic infection code before `99591`. The check catches this and sends the case to a person.
 
 The saved run requested `deepseek-chat`. The API reported the model name as `deepseek-flash`, which is the name printed below. A later live call can change the rationale wording.
 
@@ -30,7 +36,9 @@ Rewritten diagnoses: ["sepsis", "pneumonia"]
    ICD-10-CM: J18.9 Pneumonia, unspecified organism [approximate=true]
 verified: True
 ICD-10-CM codes and names come from the official CMS 2018 GEMs crosswalk, not direct model predictions.
-routing: high confidence
+coding issue: 99591 cannot be listed first; the underlying condition goes before it.
+coding issue: No systemic infection code is listed before 99591. If the organism is not documented, that is usually 0389.
+routing: needs review
 Human confirmation is required for both high confidence and needs review predictions.
 ```
 
@@ -77,7 +85,18 @@ The first run downloads `all-MiniLM-L6-v2` and, when ClinicalBERT is selected, `
 - **Preprocessing.** General clinical abbreviations in `src/clinical_abbreviations.py` are expanded, and the text is split into individual diagnoses on semicolons, slashes, backslashes, commas, and other separators. Non-diagnosis workflow terms listed in `src/non_diagnosis_terms.py`, such as `CATH`, `SDA`, `TELEMETRY`, and `PRE HYDRATION`, are removed before retrieval. If no diagnosis remains, the output is `no diagnosis found`.
 - **Code index.** The default MiniLM index contains all 14,567 `long_title` entries from `D_ICD_DIAGNOSES.csv` and is cached in `data/cache/`. ClinicalBERT can also be used. Each sub-diagnosis is retrieved separately, and up to five ICD-9 codes are returned, with chapters derived from the codes.
 - **Merging.** When a text contains several diagnoses, candidates are taken from each diagnosis in turn and deduplicated. Personal history and family history V codes are moved behind other candidates unless the input mentions history.
-- **Routing.** A prediction is labeled `high confidence` when the score of its first candidate is at least 0.92, and `needs review` otherwise. Change the threshold with `--threshold`. A human reviewer confirms both tiers.
+- **Routing.** A prediction is labeled `high confidence` when the score of its first candidate is at least 0.92 and that code is allowed in first position, and `needs review` otherwise. Change the threshold with `--threshold`. A human reviewer confirms both tiers.
+
+### Sequencing check
+
+`src/coding_rules.py` applies four ICD-9-CM rules to the ordered codes. Any hit is printed as a `coding issue` and forces `needs review`. It never changes the codes.
+
+- Sepsis and SIRS codes (`995.9x`) and septic shock (`785.52`) are not listed first.
+- `995.91` and `995.92` need a systemic infection code, such as `038.9`, before them.
+- External-cause E codes are not listed first.
+- Manifestation codes ("in diseases classified elsewhere") are not listed first.
+
+This is a small part of the [official guidelines](https://stacks.cdc.gov/view/cdc/140851). No issue reported does not mean the coding is correct.
 
 ### Optional LLM layer
 
@@ -89,15 +108,28 @@ The Step 2 LLM layer is off by default. Enable it for a single prediction with `
 
 Using an external API sends the input text to that service. API keys are read only from environment variables and must never be committed. A local URL (`localhost` or `127.0.0.1`) may omit the key.
 
-Automatic verification requires every selected code to be one of the retrieved candidates, with no duplicates, and requires each quote to appear verbatim in the raw input. A prediction is labeled `high confidence` only when verification passes, at least one code is selected, and the first selected code matches the vector retrieval top-1 code. Otherwise it is labeled `needs review`. A human reviewer still confirms both tiers.
+Automatic verification requires every selected code to be one of the retrieved candidates, with no duplicates, and requires each quote to appear verbatim in the raw input. A prediction is labeled `high confidence` only when verification passes, the sequencing check finds nothing, at least one code is selected, and the first selected code matches the vector retrieval top-1 code. Otherwise it is labeled `needs review`. A human reviewer still confirms both tiers.
 
 | | Embeddings only | With the LLM |
 |---|---|---|
-| First code correct | 43/95 (45.3%) | 76/95 (80.0%) |
-| Labeled high confidence | 24/95 | 45/95 |
-| First code correct within high confidence | 22/24 (91.7%) | 41/45 (91.1%) |
+| Accepted by the LLM reviewer | 43/95 (45.3%) | 76/95 (80.0%) |
+| **Accepted and allowed in first position** | **39/95 (41.1%)** | **71/95 (74.7%)** |
+| High confidence without the sequencing check: correct | 18/24 (75.0%) | 37/45 (82.2%) |
+| High confidence with the sequencing check: correct | 18/20 (90.0%) | 37/41 (90.2%) |
 
-Both columns were judged by the same LLM reviewer with the same rubric. The LLM layer corrected 33 first codes and broke none.
+"Correct" in the last two rows uses the stricter definition in bold.
+
+Limits of these numbers:
+
+- The reviewer was an LLM, and its model name was not recorded. It accepted `99591` as a first code for all four sepsis texts, which ICD-9-CM does not allow, so its other judgements may contain errors too.
+- The reviewer only saw the candidates offered. It could not say that a better code was missing.
+- The saved run was made before the sequencing check existed, so the `routing` field in the saved files is the old one. The table is recomputed from those files without new LLM calls.
+- With 95 short texts from one hospital, small differences mean little.
+
+```bash
+# Recompute the table: writes results/coding_rules_95.json
+python scripts/apply_coding_rules.py
+```
 
 ```bash
 # Rebuild the blind review page from the saved run
@@ -119,7 +151,7 @@ The 129 admission records contain 95 unique diagnosis texts. The default MiniLM 
 | High confidence (first-candidate score >= 0.92; 24/95 texts): Top-1 acceptance | 22/24 (91.7%) |
 | Needs review (first-candidate score < 0.92; 71/95 texts): Top-1 acceptance | 21/71 (29.6%) |
 
-Suggestions were judged by an LLM reviewer against a fixed rubric.
+Suggestions were judged by an LLM reviewer against a fixed rubric. This table shows acceptance only, before the sequencing check; see the stricter figures under [Optional LLM layer](#optional-llm-layer).
 
 The 0.92 threshold was chosen on the same 95-item dataset. These numbers were measured **before** adding the non-diagnosis procedural term filter (`CATH`, `SDA`, `TELEMETRY`, `PRE HYDRATION`, etc.). After filtering, candidates changed for 17 of the 95 texts; those changed candidates were not re-evaluated by the reviewer.
 
@@ -296,6 +328,7 @@ The MIMIC-III demo excludes free-text clinical notes. The default evaluation is 
 | `src/admissions.py` | Admission data loading, preprocessing, code index, and admissions evaluation |
 | `src/predict.py` | Single-diagnosis prediction and confidence routing |
 | `src/llm_layer.py` | Optional Step 2 LLM rewrite, constrained selection, verification, and routing |
+| `src/coding_rules.py` | ICD-9-CM sequencing checks |
 | `src/clinical_abbreviations.py` | General clinical abbreviations |
 | `src/non_diagnosis_terms.py` | Non-diagnosis workflow terms removed before retrieval |
 | `src/icd10_crosswalk.py` | CMS ICD-9-CM to ICD-10-CM lookup |
@@ -304,7 +337,7 @@ The MIMIC-III demo excludes free-text clinical notes. The default evaluation is 
 | `src/retriever.py` | Cosine-similarity top-k retrieval |
 | `src/evaluator.py` | Top-1 / Top-3 accuracy, macro F1, classification report, confusion matrix |
 | `src/human_review.py` | Dictionary CLI review session and CSV audit log |
-| `scripts/` | Fixed-guess baseline, local blind review pages, Step 2 LLM admissions run, and review scoring |
+| `scripts/` | Fixed-guess baseline, local blind review pages, Step 2 LLM admissions run, review scoring, and re-scoring with the sequencing check |
 | `tests/` | Unit and integration tests |
 | `data/raw/` | MIMIC-III demo data, CMS crosswalk files, and `SOURCES.md` |
 | `results/` | Saved evaluation metrics, predictions, review annotations, confusion matrices, the Step 2 LLM run, and `llm_layer_review.html` |

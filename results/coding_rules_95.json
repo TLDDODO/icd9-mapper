@@ -1,0 +1,182 @@
+{
+  "embeddings_only": {
+    "n": 95,
+    "accepted_by_llm_reviewer": 43,
+    "accepted_and_allowed_first": 39,
+    "high_confidence_before_rules": {
+      "n": 24,
+      "correct": 18
+    },
+    "high_confidence_after_rules": {
+      "n": 20,
+      "correct": 18
+    },
+    "flagged": [
+      {
+        "raw_text": "SEPSIS",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "S/P MOTORCYCLE ACCIDENT",
+        "codes": [
+          "E8173"
+        ],
+        "accepted_by_llm_reviewer": false,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS;PNEUMONIA;TELEMETRY",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS;TELEMETRY",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "STATUS POST MOTOR VEHICLE ACCIDENT WITH INJURIES",
+        "codes": [
+          "E8189"
+        ],
+        "accepted_by_llm_reviewer": false,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS; UTI",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      }
+    ]
+  },
+  "with_llm": {
+    "n": 95,
+    "accepted_by_llm_reviewer": 76,
+    "accepted_and_allowed_first": 71,
+    "high_confidence_before_rules": {
+      "n": 45,
+      "correct": 37
+    },
+    "high_confidence_after_rules": {
+      "n": 41,
+      "correct": 37
+    },
+    "flagged": [
+      {
+        "raw_text": "S/P FALL",
+        "codes": [
+          "E8889"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS; UTI",
+        "codes": [
+          "99591",
+          "5990"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "S/P MOTOR VEHICLE ACCIDENT",
+        "codes": [
+          "E8190"
+        ],
+        "accepted_by_llm_reviewer": false,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS;PNEUMONIA;TELEMETRY",
+        "codes": [
+          "99591",
+          "486"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      },
+      {
+        "raw_text": "STATUS POST MOTOR VEHICLE ACCIDENT WITH INJURIES",
+        "codes": [
+          "E8190"
+        ],
+        "accepted_by_llm_reviewer": false,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "S/P MOTORCYCLE ACCIDENT",
+        "codes": [
+          "E8192"
+        ],
+        "accepted_by_llm_reviewer": false,
+        "rules": [
+          "e_code_not_first"
+        ]
+      },
+      {
+        "raw_text": "SEPSIS;TELEMETRY",
+        "codes": [
+          "99591"
+        ],
+        "accepted_by_llm_reviewer": true,
+        "rules": [
+          "sirs_not_first",
+          "sepsis_needs_infection_code"
+        ]
+      }
+    ]
+  }
+}

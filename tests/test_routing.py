@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def fake_retrieval(monkeypatch):
-    state = {"score": 0.92}
+    state = {"score": 0.92, "code": "486"}
 
     class Crosswalk:
         def lookup(self, code):
@@ -24,11 +24,12 @@ def fake_retrieval(monkeypatch):
     monkeypatch.setattr(predict, "ICD10Crosswalk", Crosswalk)
     monkeypatch.setattr(embedder, "MiniLMEmbedder", lambda: object())
     monkeypatch.setattr(predict, "load_dictionary", lambda path: pd.DataFrame(
-        {"icd9_code": ["99591"], "long_title": ["Sepsis"]}
+        {"icd9_code": ["486", "99591"],
+         "long_title": ["Pneumonia, organism unspecified", "Sepsis"]}
     ))
-    monkeypatch.setattr(predict, "build_code_index", lambda *a, **kw: (["99591"], None))
+    monkeypatch.setattr(predict, "build_code_index", lambda *a, **kw: (["486", "99591"], None))
     monkeypatch.setattr(predict, "retrieve_codes", lambda *a, **kw: [[
-        {"label": "99591", "score": state["score"]}
+        {"label": state["code"], "score": state["score"]}
     ]])
     return state
 
@@ -43,7 +44,7 @@ def fake_retrieval(monkeypatch):
 ])
 def test_prediction_routing(fake_retrieval, capsys, score, options, expected):
     fake_retrieval["score"] = score
-    result = predict.predict("SEPSIS", **options)
+    result = predict.predict("PNEUMONIA", **options)
     assert result["routing"] == expected
     predict.print_prediction(result)
     out = capsys.readouterr().out
@@ -51,12 +52,20 @@ def test_prediction_routing(fake_retrieval, capsys, score, options, expected):
     assert "Human confirmation is required" in out
 
 
+def test_sepsis_first_needs_review_despite_perfect_score(fake_retrieval, capsys):
+    fake_retrieval.update(score=1.0, code="99591")
+    result = predict.predict("SEPSIS")
+    assert result["routing"] == "needs review"
+    predict.print_prediction(result)
+    assert "coding issue: 99591 cannot be listed first" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("extra, expected", [
     ([], "high confidence"),
     (["--threshold", "0.95"], "needs review"),
 ])
 def test_cli_routing(fake_retrieval, monkeypatch, capsys, extra, expected):
-    monkeypatch.setattr(sys, "argv", ["main.py", "--predict", "SEPSIS", "--json"] + extra)
+    monkeypatch.setattr(sys, "argv", ["main.py", "--predict", "PNEUMONIA", "--json"] + extra)
     with pytest.raises(SystemExit) as exc:
         runpy.run_path(str(ROOT / "main.py"), run_name="__main__")
     assert exc.value.code == 0
