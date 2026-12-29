@@ -123,7 +123,7 @@ Automatic verification requires every selected code to be one of the retrieved c
 
 "Correct" in the last two rows uses the stricter definition in bold.
 
-The labels were drafted by an LLM and checked by the author, who is not a certified coder. Reviewers saw only the candidates offered. The table is recomputed from the saved run, whose `routing` field predates the sequencing check.
+The labels were drafted by an LLM and checked by the author. Reviewers saw only the candidates offered. The table is recomputed from the saved run, whose `routing` field predates the sequencing check.
 
 ```bash
 # Recompute the table: writes results/coding_rules_95.json
