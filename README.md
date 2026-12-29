@@ -2,7 +2,7 @@
 
 A research prototype that suggests ICD-9-CM codes for short free-text admission diagnoses, quotes the words behind each code, and checks the result against basic sequencing rules.
 
-On 95 admission diagnoses, the first code was right for 71 (74.7%) with the LLM layer and 39 (41.1%) with embeddings alone. "Right" means that an LLM reviewer accepted the code and ICD-9-CM allows it in first position. **No certified coder has checked these results.**
+On 95 admission diagnoses, the first code was right for 71 (74.7%) with the LLM layer and 39 (41.1%) with embeddings alone. "Right" means that the code was accepted in review (labeled first by an LLM, then checked by the author) and ICD-9-CM allows it in first position. **No certified coder has checked these results.**
 
 ## What this is not
 
@@ -112,7 +112,7 @@ Automatic verification requires every selected code to be one of the retrieved c
 
 | | Embeddings only | With the LLM |
 |---|---|---|
-| Accepted by the LLM reviewer | 43/95 (45.3%) | 76/95 (80.0%) |
+| Accepted in review | 43/95 (45.3%) | 76/95 (80.0%) |
 | **Accepted and allowed in first position** | **39/95 (41.1%)** | **71/95 (74.7%)** |
 | High confidence without the sequencing check: correct | 18/24 (75.0%) | 37/45 (82.2%) |
 | High confidence with the sequencing check: correct | 18/20 (90.0%) | 37/41 (90.2%) |
@@ -121,8 +121,9 @@ Automatic verification requires every selected code to be one of the retrieved c
 
 Limits of these numbers:
 
-- The reviewer was an LLM, and its model name was not recorded. It accepted `99591` as a first code for all four sepsis texts, which ICD-9-CM does not allow, so its other judgements may contain errors too.
-- The reviewer only saw the candidates offered. It could not say that a better code was missing.
+- An LLM made the first-pass labels and the author, who is not a certified coder, checked them. The files hold only the final labels, so they do not show which ones the author changed. `reviewed_at` is one batch timestamp per file, not the time of each judgement.
+- The review accepted `99591` as a first code for all four sepsis texts, which ICD-9-CM does not allow, so other labels may contain errors too.
+- The review covered only the candidates offered. It did not record when a better code was missing.
 - The saved run was made before the sequencing check existed, so the `routing` field in the saved files is the old one. The table is recomputed from those files without new LLM calls.
 - With 95 short texts from one hospital, small differences mean little.
 
@@ -151,7 +152,7 @@ The 129 admission records contain 95 unique diagnosis texts. The default MiniLM 
 | High confidence (first-candidate score >= 0.92; 24/95 texts): Top-1 acceptance | 22/24 (91.7%) |
 | Needs review (first-candidate score < 0.92; 71/95 texts): Top-1 acceptance | 21/71 (29.6%) |
 
-Suggestions were judged by an LLM reviewer against a fixed rubric. This table shows acceptance only, before the sequencing check; see the stricter figures under [Optional LLM layer](#optional-llm-layer).
+Suggestions were labeled first by an LLM against a fixed rubric, then checked by the author. This table shows acceptance only, before the sequencing check; see the stricter figures under [Optional LLM layer](#optional-llm-layer).
 
 The 0.92 threshold was chosen on the same 95-item dataset. These numbers were measured **before** adding the non-diagnosis procedural term filter (`CATH`, `SDA`, `TELEMETRY`, `PRE HYDRATION`, etc.). After filtering, candidates changed for 17 of the 95 texts; those changed candidates were not re-evaluated by the reviewer.
 
@@ -254,7 +255,7 @@ Sources: `results/minilm_eval.json`, `results/clinicalbert_eval.json`, and `resu
 | Personal history of malignant neoplasm of eye | Supplementary V Codes | Neoplasms | 0.483 | rank 2 (Supplementary V Codes) |
 | Endocrine disorder arising from mental factors | Mental Disorders | Endocrine, Nutritional, Metabolic, Immunity | 0.491 | rank 1 |
 
-This is a separate 27-row sample from the earlier dictionary pipeline, distinct from the 95-item LLM review above. `--review` uses MiniLM predictions when MiniLM is run; otherwise it uses ClinicalBERT. The CLI accepts `1` / `2` / `3` to select a predicted chapter, `s` to skip, and `q` to quit. The correct answer is not shown before the reviewer makes a choice.
+This is a separate 27-row sample from the earlier dictionary pipeline, distinct from the 95-item review above. `--review` uses MiniLM predictions when MiniLM is run; otherwise it uses ClinicalBERT. The CLI accepts `1` / `2` / `3` to select a predicted chapter, `s` to skip, and `q` to quit. The correct answer is not shown before the reviewer makes a choice.
 
 ---
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-score the saved 95-item runs with the sequencing rules. Offline, no LLM calls.
 
-A first code counts as correct only if the LLM reviewer accepted it AND it is allowed in
+A first code counts as correct only if the review accepted it AND it is allowed in
 first position. Reads the saved runs without changing them; writes
 results/coding_rules_95.json.
 """
@@ -43,13 +43,13 @@ def summarise(rows):
     after = [r for r in rows if r["high_after"]]
     return {
         "n": len(rows),
-        "accepted_by_llm_reviewer": hits(rows, False),
+        "accepted_in_review": hits(rows, False),
         "accepted_and_allowed_first": hits(rows, True),
         "high_confidence_before_rules": {"n": len(before), "correct": hits(before, True)},
         "high_confidence_after_rules": {"n": len(after), "correct": hits(after, True)},
         "flagged": [
             {"raw_text": r["text"], "codes": r["codes"],
-             "accepted_by_llm_reviewer": r["accepted"],
+             "accepted_in_review": r["accepted"],
              "rules": [i["rule"] for i in r["issues"]]}
             for r in rows if r["issues"]
         ],

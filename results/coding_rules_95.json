@@ -1,7 +1,7 @@
 {
   "embeddings_only": {
     "n": 95,
-    "accepted_by_llm_reviewer": 43,
+    "accepted_in_review": 43,
     "accepted_and_allowed_first": 39,
     "high_confidence_before_rules": {
       "n": 24,
@@ -17,7 +17,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -28,7 +28,7 @@
         "codes": [
           "E8173"
         ],
-        "accepted_by_llm_reviewer": false,
+        "accepted_in_review": false,
         "rules": [
           "e_code_not_first"
         ]
@@ -38,7 +38,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -49,7 +49,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -60,7 +60,7 @@
         "codes": [
           "E8189"
         ],
-        "accepted_by_llm_reviewer": false,
+        "accepted_in_review": false,
         "rules": [
           "e_code_not_first"
         ]
@@ -70,7 +70,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -80,7 +80,7 @@
   },
   "with_llm": {
     "n": 95,
-    "accepted_by_llm_reviewer": 76,
+    "accepted_in_review": 76,
     "accepted_and_allowed_first": 71,
     "high_confidence_before_rules": {
       "n": 45,
@@ -96,7 +96,7 @@
         "codes": [
           "E8889"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "e_code_not_first"
         ]
@@ -107,7 +107,7 @@
           "99591",
           "5990"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -118,7 +118,7 @@
         "codes": [
           "E8190"
         ],
-        "accepted_by_llm_reviewer": false,
+        "accepted_in_review": false,
         "rules": [
           "e_code_not_first"
         ]
@@ -128,7 +128,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -140,7 +140,7 @@
           "99591",
           "486"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
@@ -151,7 +151,7 @@
         "codes": [
           "E8190"
         ],
-        "accepted_by_llm_reviewer": false,
+        "accepted_in_review": false,
         "rules": [
           "e_code_not_first"
         ]
@@ -161,7 +161,7 @@
         "codes": [
           "E8192"
         ],
-        "accepted_by_llm_reviewer": false,
+        "accepted_in_review": false,
         "rules": [
           "e_code_not_first"
         ]
@@ -171,7 +171,7 @@
         "codes": [
           "99591"
         ],
-        "accepted_by_llm_reviewer": true,
+        "accepted_in_review": true,
         "rules": [
           "sirs_not_first",
           "sepsis_needs_infection_code"
