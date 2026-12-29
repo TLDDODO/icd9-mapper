@@ -195,6 +195,25 @@ def test_full_pipeline_high_confidence_and_mismatch_and_no_diagnosis():
 
     # Case 1: verified + LLM #1 == vector #1 -> high confidence
     llm_match = SequencedFakeLLM([
+        json.dumps({"diagnoses": ["pneumonia"]}),
+        json.dumps({
+            "status": "ok",
+            "selected": [
+                {"code": "486", "rationale": "Raw text states pneumonia.", "quote": "PNEUMONIA"}
+            ],
+        }),
+    ])
+    res1 = llm_layer.run_llm_pipeline_for_text(
+        "PNEUMONIA", embedder, codes, embeddings, titles, llm_match
+    )
+    assert res1["rewritten_terms"] == ["pneumonia"]
+    assert res1["verification"]["verified"] is True
+    assert res1["vector_top1"]["icd9_code"] == "486"
+    assert res1["routing"] == "high confidence"
+    assert res1["usage"]["total_tokens"] == 280
+
+    # Case 1b: same agreement, but sepsis is not allowed first -> needs review
+    llm_sepsis = SequencedFakeLLM([
         json.dumps({"diagnoses": ["sepsis"]}),
         json.dumps({
             "status": "ok",
@@ -203,14 +222,13 @@ def test_full_pipeline_high_confidence_and_mismatch_and_no_diagnosis():
             ],
         }),
     ])
-    res1 = llm_layer.run_llm_pipeline_for_text(
-        "SEPSIS", embedder, codes, embeddings, titles, llm_match
+    res1b = llm_layer.run_llm_pipeline_for_text(
+        "SEPSIS", embedder, codes, embeddings, titles, llm_sepsis
     )
-    assert res1["rewritten_terms"] == ["sepsis"]
-    assert res1["verification"]["verified"] is True
-    assert res1["vector_top1"]["icd9_code"] == "99591"
-    assert res1["routing"] == "high confidence"
-    assert res1["usage"]["total_tokens"] == 280
+    assert res1b["verification"]["verified"] is True
+    assert res1b["vector_top1"]["icd9_code"] == "99591"
+    assert res1b["coding_issues"]
+    assert res1b["routing"] == "needs review"
 
     # Case 2: verified + LLM #1 != vector #1 -> needs review
     llm_diff = SequencedFakeLLM([

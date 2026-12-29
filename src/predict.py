@@ -10,6 +10,7 @@ from admissions import (
     QueryEmbeddingCache, build_code_index, load_dictionary,
     preprocess_diagnosis, retrieve_codes,
 )
+from coding_rules import check_sequencing
 from non_diagnosis_terms import NO_DIAGNOSIS
 from icd10_crosswalk import ICD10Crosswalk, format_crosswalk
 from preprocess import icd9_to_chapter
@@ -109,6 +110,7 @@ def predict(
             "candidates": llm_out["candidates"],
             "selected": selected,
             "verification": llm_out["verification"],
+            "coding_issues": llm_out["coding_issues"],
             "routing": llm_out["routing"],
             "usage": llm_out["usage"],
             "estimated_cost_usd": llm_out["estimated_cost_usd"],
@@ -125,15 +127,24 @@ def predict(
             "score": p["score"],
             "icd10": crosswalk.lookup(p["label"]),
         })
-    routing = "high confidence" if candidates and candidates[0]["score"] >= threshold else "needs review"
+    # Candidates are alternatives, not a claim, so only the first one is checked.
+    coding_issues = check_sequencing([c["icd9_code"] for c in candidates[:1]], titles)
+    confident = bool(candidates) and candidates[0]["score"] >= threshold and not coding_issues
+    routing = "high confidence" if confident else "needs review"
     return {
         "input": text,
         "model": model,
         "status": "ok",
         "sub_diagnoses": queries,
         "candidates": candidates,
+        "coding_issues": coding_issues,
         "routing": routing,
     }
+
+
+def _print_coding_issues(result):
+    for issue in result.get("coding_issues", []):
+        print(f'coding issue: {issue["message"]}')
 
 
 def print_prediction(result, as_json=False):
@@ -159,6 +170,7 @@ def print_prediction(result, as_json=False):
         if ver.get("reasons"):
             print(f'verification_reasons: {ver["reasons"]}')
         print("ICD-10-CM codes and names come from the official CMS 2018 GEMs crosswalk, not direct model predictions.")
+        _print_coding_issues(result)
         print(f'routing: {result["routing"]}')
         print("Human confirmation is required for both high confidence and needs review predictions.")
         return
@@ -174,5 +186,6 @@ def print_prediction(result, as_json=False):
         for line in format_crosswalk(c["icd10"]):
             print("   " + line)
     print("ICD-10-CM codes and names come from the official CMS 2018 GEMs crosswalk, not direct model predictions.")
+    _print_coding_issues(result)
     print(f'routing: {result["routing"]}')
     print("Human confirmation is required for both high confidence and needs review predictions.")

@@ -18,6 +18,7 @@ from admissions import (
     normalize_code,
     preprocess_diagnosis,
 )
+from coding_rules import check_sequencing
 from non_diagnosis_terms import NO_DIAGNOSIS
 from preprocess import icd9_to_chapter
 from retriever import batch_retrieve
@@ -482,9 +483,10 @@ def route_llm_prediction(
     verified: bool,
     selected: list[dict[str, Any]],
     vector_top1_code: str | None,
+    coding_issues: list[dict[str, str]] | None = None,
 ) -> str:
-    """Step 2.4: Route to 'high confidence' iff verified, non-empty, and LLM #1 == vector #1."""
-    if not verified or not selected or not vector_top1_code:
+    """Step 2.4: 'high confidence' iff verified, no sequencing issue, and LLM #1 == vector #1."""
+    if not verified or not selected or not vector_top1_code or coding_issues:
         return "needs review"
     llm_top1 = normalize_code(selected[0].get("code") or selected[0].get("icd9_code", ""))
     if llm_top1 == normalize_code(vector_top1_code):
@@ -541,6 +543,7 @@ def run_llm_pipeline_for_text(
             "candidates": [],
             "selected": [],
             "verification": {"verified": False, "reasons": [NO_DIAGNOSIS]},
+            "coding_issues": [],
             "routing": "needs review",
             "usage": usage,
             "estimated_cost_usd": round(
@@ -579,8 +582,9 @@ def run_llm_pipeline_for_text(
         })
 
     vector_top1_code = pool["vector_top1"]["icd9_code"] if pool["vector_top1"] else None
+    coding_issues = check_sequencing([s["icd9_code"] for s in enriched_selected], titles)
     routing = route_llm_prediction(
-        verification["verified"], enriched_selected, vector_top1_code
+        verification["verified"], enriched_selected, vector_top1_code, coding_issues
     )
     usage = _sum_usage([rewrite_res["usage"], select_res["usage"]])
     total_latency = round(rewrite_res["latency_ms"] + select_res["latency_ms"], 2)
@@ -597,6 +601,7 @@ def run_llm_pipeline_for_text(
         "candidates": pool["candidates"],
         "selected": enriched_selected,
         "verification": verification,
+        "coding_issues": coding_issues,
         "routing": routing,
         "usage": usage,
         "estimated_cost_usd": round(
